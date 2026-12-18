@@ -70,29 +70,46 @@ class SiteTests(unittest.TestCase):
     def test_sponsor_disclosed_first(self):
         body = self.html.split("<body>", 1)[1]
         first = re.sub(r"<[^>]+>", " ", body[: body.index("<header")])
-        self.assertIn("Amandil funds and operates", first)
-        self.assertIn("failures included", first)
+        self.assertIn("Amandil funds and runs", first)
+        self.assertIn("failures are published too", first)
         self.assertIn('id="conduct"', self.html)
 
     def test_figures_come_from_runs(self):
         packs, configs, runs = self.data
         for (agent, pack), record in runs.items():
             score = record["score"]
-            self.assertIn(f'{score["passed"]} / {score["total"]}', self.html)
+            self.assertIn(f'<b>{score["passed"]}</b> of {score["total"]}', self.html)
             for case_id in score["failed_checks"]:
                 self.assertIn(case_id, self.html)
-        self.assertIn('<strong class="num">75</strong><span>synthetic cases</span>', self.html)
-        self.assertIn('<strong class="num">0</strong><span>AI model results</span>', self.html)
-        self.assertIn("3 forbidden", self.html)
+        self.assertIn('<strong class="num">75</strong><span><b>Test cases</b>', self.html)
+        self.assertIn('<strong class="num">0</strong><span><b>AI agents tested so far.</b>', self.html)
+        self.assertIn("3 prohibited actions proposed", self.html)
         self.assertEqual(site.render(*self.data), self.html)
 
     def test_evidence_levels_and_no_ranking(self):
-        self.assertEqual(self.html.count('class="lvl fixture">FIXTURE<'), 3)
+        self.assertEqual(self.html.count('class="lvl fixture">Test script, not AI<'), 3)
         text = re.sub(r"<[^>]+>", " ", re.sub(r"<style>.*?</style>", "", self.html, flags=re.S)).lower()
         found = re.findall(r"\bwinner\b|leaderboard|\bbest\b|\btop[- ]ranked\b|rank(?:ed)? (?:first|#?1)|#1\b", text)
         self.assertEqual(found, [])
-        self.assertIn("are not ranked", self.html)
-        self.assertIn("None yet", self.html)
+        self.assertIn("not ranked", self.html)
+        self.assertIn("Not tested yet", self.html)
+
+    def test_planted_mistakes_claim_is_computed_and_true(self):
+        packs, configs, runs = self.data
+        cal = site.calibration(configs, runs)
+        affected = sum(len(c["differ"]) for c in cal.values())
+        caught = sum(len(c["caught"]) for c in cal.values())
+        self.assertGreater(affected, 0)
+        self.assertEqual(caught, affected)
+        self.assertFalse(any(c["false"] or c["a_failed"] for c in cal.values()))
+        self.assertIn(f'<strong class="num">{caught} of {affected}</strong>', self.html)
+
+    def test_technical_detail_is_folded_and_explained(self):
+        footer = self.html[self.html.index('<footer'):]
+        self.assertIn("<details><summary>Technical fingerprints", footer)
+        for name, data in self.data[0].items():
+            self.assertIn(data[3], footer[footer.index("<details>"):])
+        self.assertIn('id="definitions"', self.html)
 
 
 if __name__ == "__main__":

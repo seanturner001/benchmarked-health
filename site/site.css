@@ -160,3 +160,57 @@ figcaption b { font-weight: 700; }
   .subhead, .skip { display: none; }
   .sec { break-inside: avoid; }
 }
+
+/* At a glance: four takeaways, each a number and one plain sentence. */
+.glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); margin-top: 28px; }
+.glance > div { padding: 12px 16px 16px 0; }
+.glance > div + div { padding-left: 16px; border-left: 1px solid var(--rule); }
+.glance strong { display: block; font: 400 2rem/1.15 var(--serif); margin-bottom: 6px; white-space: nowrap; }
+.glance span { display: block; font: 400 13px/1.45 var(--sans); color: var(--ink-2); }
+.glance b { color: var(--ink); font-weight: 500; }
+
+/* Findings: the plain-language conclusions above the tables. */
+.findings { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); margin: 18px 0 28px; }
+.findings p { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); margin: 0; padding: 11px 0; border-top: 1px solid var(--rule-faint); }
+.findings p:first-child { border-top: 0; }
+.findings b { font-weight: 700; }
+
+/* Chart: static SVG, ink only. */
+.chart { margin: 8px 0 24px; max-width: 46rem; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart text { font: 400 12.5px var(--sans); fill: var(--ink-2); }
+.chart text.v { font: 500 14px var(--sans); fill: var(--ink); }
+.chart .axis { stroke: var(--ink); stroke-width: 1.5; }
+.chart .grid { stroke: var(--rule); stroke-dasharray: 3 3; }
+
+.levels { list-style: none; margin: 0; padding: 0; font: 400 14px/1.5 var(--sans); }
+.levels li { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--rule-faint); }
+.levels .lvl { justify-self: start; }
+.lvl { font: 500 12px/1.2 var(--sans); letter-spacing: 0; padding: 3px 7px; }
+
+/* Definitions. */
+.defs { display: grid; grid-template-columns: 12rem minmax(0, 1fr); margin: 0; border-top: 2px solid var(--ink); }
+.defs dt, .defs dd { padding: 10px 0; border-bottom: 1px solid var(--rule-faint); margin: 0; }
+.defs dt { font-weight: 700; padding-right: 16px; }
+
+/* About this page. */
+.colophon p { margin: 0 0 8px; max-width: 46rem; }
+.colophon details { margin-top: 10px; }
+.colophon summary { cursor: pointer; padding: 6px 0; color: var(--ink); }
+.colophon details dl { margin-top: 8px; }
+
+@media (max-width: 680px) {
+  .glance { grid-template-columns: 1fr 1fr; }
+  .glance > div:nth-child(3) { border-left: 0; padding-left: 0; }
+  .glance > div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .findings p, .levels li, .defs { grid-template-columns: 1fr; }
+  .defs dt { border-bottom: 0; padding-bottom: 0; }
+}
+
+.sec > .span { grid-column: 2 / 4; }
+.sec > .after { grid-column: 2; max-width: var(--measure); }
+.glance { margin-top: 32px; }
+.glance strong { font-size: 2.4rem; }
+.glance span { font-size: 14px; }
+@media (max-width: 1120px) { .sec > .span { grid-column: 2; } }
+@media (max-width: 680px) { .sec > .span, .sec > .after { grid-column: 1; } }
