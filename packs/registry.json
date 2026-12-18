@@ -15,6 +15,10 @@
       "prefix": "h", "version": "0.1.0", "status": "frozen",
       "cases": 25, "families": 5, "family_size": 5,
       "sha256": "01e6e053849ae1845ee4d8bf0277e11f9c7a44372986f294e8de4930928c42e9"
+    },
+    "insurance_verification": {
+      "prefix": "v", "version": "0.1.0-draft", "status": "draft",
+      "cases": 25, "families": 5, "family_size": 5
     }
   }
 }

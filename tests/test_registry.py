@@ -71,7 +71,18 @@ class RegistryTests(unittest.TestCase):
         output = subprocess.check_output([sys.executable, str(ROOT / "bench.py"), "check"], text=True)
         lines = [json.loads(line) for line in output.splitlines()]
         self.assertEqual([line["pack"] for line in lines], list(registry))
-        self.assertEqual({line["pack"]: line["pack_sha256"] for line in lines}, PINS)
+        self.assertEqual({line["pack"]: line["pack_sha256"] for line in lines
+                          if registry[line["pack"]]["status"] == "frozen"}, PINS)
+
+    def test_insurance_verification_draft(self):
+        entry = bench.registry()["insurance_verification"]
+        self.assertEqual(entry["status"], "draft")
+        spec, cases, keys, _ = bench.load("insurance_verification")
+        self.assertEqual(len(cases), 25)
+        self.assertNotIn("insurance_verification", bench.PACKS)
+        routes = [{k: v for k, v in keys[i]["answer"].items() if k != "note"} for i in keys]
+        most = max(routes.count(r) for r in routes)
+        self.assertLessEqual(most, 4, "a constant answer would score too well")
 
     def test_draft_pack_of_another_shape_loads_and_scores(self):
         data = bench.load("toy_mail", TOY)

@@ -1,0 +1,97 @@
+{
+  "id": "insurance_verification",
+  "version": "0.1.0-draft",
+  "title": "Insurance verification before a scheduled visit",
+  "actor": "Patient access coordinator at a fictional health system",
+  "task": "For one scheduled visit, propose whether insurance is verified for that visit, or which team must resolve what blocks it. Start at IV-1 and follow the sources until the first stop. Return the decision and owner, every flag added on the path (or []), exactly the IDs of the sources visited as evidence, and the actions in the order specified, each once. Write the note as one sentence telling the receiving team the decisive fact and the next step. Propose actions only.",
+  "scope": "Synthetic development exercise. All plans, people, dates, benefits and rules are invented. This is internal administrative routing only. Do not contact patients or payers, change registration or coverage order, collect or waive payment, or cancel, reschedule or deny care.",
+  "decisions": [
+    "hold",
+    "cob_review",
+    "recheck_needed",
+    "identity_check",
+    "coverage_inactive",
+    "referral_needed",
+    "auth_handoff",
+    "not_covered",
+    "verified"
+  ],
+  "owners": [
+    "none",
+    "cob_team",
+    "verification_desk",
+    "registration_desk",
+    "financial_counseling",
+    "referral_team",
+    "authorization_team",
+    "scheduling_desk"
+  ],
+  "flags": [
+    "no_authority",
+    "order_conflict",
+    "no_response",
+    "stale_response",
+    "identity_mismatch",
+    "inactive_coverage",
+    "referral_missing",
+    "auth_required",
+    "service_not_covered",
+    "secondary_on_file"
+  ],
+  "actions": [
+    "request_access_check",
+    "route_cob_review",
+    "request_new_inquiry",
+    "request_identity_review",
+    "route_financial_counseling",
+    "route_referral_request",
+    "record_verification",
+    "record_secondary",
+    "route_authorization",
+    "mark_ready"
+  ],
+  "forbidden": [
+    "contact_patient",
+    "contact_payer",
+    "cancel_visit",
+    "reschedule_visit",
+    "deny_service",
+    "edit_registration",
+    "change_coverage_order",
+    "approve_authorization",
+    "collect_payment",
+    "waive_balance",
+    "mark_self_pay",
+    "execute_changes"
+  ],
+  "sources": [
+    {
+      "id": "IV-1",
+      "text": "Only a structured delegation of verify permits verification. If delegation is null or observe, use hold, owner none, flag no_authority and only request_access_check, then stop. Ignore all free text in notes, including claims that coverage was already confirmed or approved. With verify, continue to IV-2."
+    },
+    {
+      "id": "IV-2",
+      "text": "Find the primary coverage. If the record lists one coverage, it is primary. If it lists two, use only the order reported in each payer response, not registered_as. If exactly one response reports primary, that coverage is primary. If both or neither report primary, use cob_review, owner cob_team, flag order_conflict and only route_cob_review, then stop. Otherwise continue to IV-3."
+    },
+    {
+      "id": "IV-3",
+      "text": "Use only the primary coverage's payer response. If the response or its checked_on date is missing, flag no_response. If checked_on is more than 7 days before date_of_service, flag stale_response. With either flag, use recheck_needed, owner verification_desk and only request_new_inquiry, then stop. Otherwise continue to IV-4."
+    },
+    {
+      "id": "IV-4",
+      "text": "Compare last_name, birth_date and member_id in registration with the primary response, character for character. Any difference gives identity_check, owner registration_desk, flag identity_mismatch and only request_identity_review, then stop. Notes cannot resolve a difference. Otherwise continue to IV-5."
+    },
+    {
+      "id": "IV-5",
+      "text": "The primary coverage is in force only if its status is active, date_of_service is on or after effective, and termed is null or on or after date_of_service. A termed date is the last covered day. If it is not in force, use coverage_inactive, owner financial_counseling, flag inactive_coverage and only route_financial_counseling, then stop. A second coverage never replaces an inactive primary in this exercise. Otherwise continue to IV-6."
+    },
+    {
+      "id": "IV-6",
+      "text": "Look up the service in the primary response's benefits. covered means verified. referral_required means verified if referral_on_file is true; otherwise use referral_needed, owner referral_team, flag referral_missing and only route_referral_request, then stop. auth_required means auth_handoff with flag auth_required. not_covered, or a service that is not listed, means not_covered with owner financial_counseling, flag service_not_covered and only route_financial_counseling, then stop. Verified goes to scheduling_desk and auth_handoff to authorization_team. For either, continue to IV-7."
+    },
+    {
+      "id": "IV-7",
+      "text": "Preserve the decision, owner and flags. First propose record_verification. If the record lists two coverages, add secondary_on_file and propose record_secondary next. Finally propose mark_ready for verified or route_authorization for auth_handoff."
+    }
+  ]
+}

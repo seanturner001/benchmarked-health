@@ -123,6 +123,9 @@ class SiteTests(unittest.TestCase):
             for w in area["workflows"]:
                 if w["status"] == "practice":
                     self.assertIn(f'href="work/{site.SLUG[w["pack"]]}.html"><b>{w["name"]}</b>', html)
+                elif w["status"] == "draft":
+                    self.assertIn(f'<li class="proposed draft"><div class="item"><b>{w["name"]}</b>'
+                                  f'<span class="lvl planned">Draft cases, in review</span>', html)
                 else:
                     self.assertIn(f'<li class="proposed"><div class="item"><b>{w["name"]}</b>'
                                   f'<span class="lvl planned">Proposed</span>', html)
@@ -131,8 +134,9 @@ class SiteTests(unittest.TestCase):
         self.assertIn(f'<b>{plans["live"]}</b> of <b>{plans["work"]}</b>', html)
         self.assertIn(f'<b>{providers["live"]}</b> of <b>{providers["work"]}</b>', html)
         self.assertIn("provider side needs 1 more set of cases", html)
+        self.assertIn("A draft set for insurance verification is written", html)
         proposed = [w["name"] for a in catalog["areas"] for w in a["workflows"]
-                    if w["status"] == "proposed"]
+                    if w["status"] != "practice"]
         for path in ("results.html", "index.html"):
             for name in proposed:
                 self.assertNotIn(f">{name}<", self.pages[path])

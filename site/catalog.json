@@ -1,5 +1,5 @@
 {
-  "note": "Areas of healthcare administrative work, split into health plan (payer) work and provider work with equal coverage as the goal. A workflow with a pack has published practice cases. A proposed workflow has no cases, no results and no page. Draft list for maintainer review.",
+  "note": "Areas of healthcare administrative work, split into health plan (payer) work and provider work with equal coverage as the goal. A workflow with a pack has published practice cases. A draft workflow has cases in review but no results or page. A proposed workflow has no cases, no results and no page. Draft list for maintainer review.",
   "sides": {
     "plans": "Health plans (payers)",
     "providers": "Providers (health systems)",
@@ -73,8 +73,9 @@
         },
         {
           "name": "Insurance verification",
-          "status": "proposed",
-          "summary": "Confirm coverage and benefits before a visit."
+          "status": "draft",
+          "summary": "Confirm coverage and benefits before a visit.",
+          "pack": "insurance_verification"
         },
         {
           "name": "Financial clearance",

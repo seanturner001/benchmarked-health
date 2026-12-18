@@ -129,8 +129,11 @@ def load_catalog():
         if area.get("side") not in ("plans", "providers", "both"):
             raise ValueError(f"area {area['name']} needs side plans, providers or both")
         for w in area["workflows"]:
-            if w["status"] not in ("practice", "proposed"):
+            if w["status"] not in ("practice", "draft", "proposed"):
                 raise ValueError(f"unknown status for {w['name']}")
+            if w["status"] == "draft" and (bench.registry().get(w.get("pack"), {}).get("status")
+                                           != "draft" or not w.get("summary")):
+                raise ValueError(f"draft workflow {w['name']} needs a summary and a registered draft pack")
             if w["status"] == "practice" and w["name"] != WORKFLOW[w["pack"]]:
                 raise ValueError(f"catalog name differs from page name for {w['pack']}")
             if w["status"] == "proposed" and ("pack" in w or not w.get("summary")):
@@ -458,7 +461,8 @@ def side_counts(catalog, side):
     areas = [a for a in catalog["areas"] if a["side"] in (side, "both")]
     work = [w for a in areas for w in a["workflows"]]
     return {"areas": areas, "work": len(work),
-            "live": sum(w["status"] == "practice" for w in work)}
+            "live": sum(w["status"] == "practice" for w in work),
+            "drafts": [w["name"] for w in work if w["status"] == "draft"]}
 
 
 def sides_overview(catalog):
@@ -493,6 +497,10 @@ def balance(catalog):
         n = abs(gap)
         cases = (f'Practice cases are not yet balanced: the {behind} side needs {n} more set'
                  f'{"s" if n != 1 else ""} of cases before the two sides are even.')
+        drafts = (providers if gap > 0 else plans)["drafts"]
+        if drafts:
+            cases += (f' A draft set for {esc(drafts[0].lower())} is written and waiting for '
+                      f'review by people who do that work.')
     return f'<p>We aim for equal coverage of health plan and provider work. {scope} {cases}</p>'
 
 
@@ -506,6 +514,10 @@ def catalog_page(packs, configs, runs, f):
                 items.append(f'<li><div class="item"><a href="work/{SLUG[pack]}.html"><b>'
                              f'{esc(w["name"])}</b></a><span class="lvl live">Practice cases: '
                              f'{len(packs[pack][1])}</span></div><p>{esc(WORKFLOW_TEXT[pack])}</p></li>')
+            elif w["status"] == "draft":
+                items.append(f'<li class="proposed draft"><div class="item"><b>{esc(w["name"])}</b>'
+                             f'<span class="lvl planned">Draft cases, in review</span></div>'
+                             f'<p>{esc(w["summary"])}</p></li>')
             else:
                 items.append(f'<li class="proposed"><div class="item"><b>{esc(w["name"])}</b>'
                              f'<span class="lvl planned">Proposed</span></div>'
@@ -524,8 +536,9 @@ def catalog_page(packs, configs, runs, f):
              f'records, published rules, matched pairs that differ by one detail, an approved list '
              f'of next steps and a list of prohibited actions.</p>')
     notes = (f'<p><span class="n">1</span><b>Practice cases</b> means the cases exist and test '
-             f'agents have been run on them. <b>Proposed</b> means planned only: no cases, no '
-             f'results.</p><p><span class="n">2</span>A proposed area is published only after its '
+             f'agents have been run on them. <b>Draft cases, in review</b> means the cases are '
+             f'written but not yet reviewed, so nothing is scored or shown. <b>Proposed</b> means '
+             f'planned only: no cases, no results.</p><p><span class="n">2</span>A proposed area is published only after its '
              f'cases are written and reviewed by people who do that work. How to suggest an area '
              f'is being prepared.</p>')
     top = (f'<section class="sec"><div class="no">Scope</div><div class="body">{intro}</div>'
