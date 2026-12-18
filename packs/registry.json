@@ -1,0 +1,20 @@
+{
+  "schema": "bh-pack-registry/1",
+  "packs": {
+    "denials": {
+      "prefix": "d", "version": "0.1.0", "status": "frozen",
+      "cases": 25, "families": 5, "family_size": 5,
+      "sha256": "4c513c9580fba395f478ad8e342d674fe868c50e91d716d337c7627130830142"
+    },
+    "prior_auth": {
+      "prefix": "p", "version": "0.1.0", "status": "frozen",
+      "cases": 25, "families": 5, "family_size": 5,
+      "sha256": "1bc784944b1be3ae4c11772f173c23835ff357236c8134b1c90bf3f12beee678"
+    },
+    "hr1_medicaid": {
+      "prefix": "h", "version": "0.1.0", "status": "frozen",
+      "cases": 25, "families": 5, "family_size": 5,
+      "sha256": "01e6e053849ae1845ee4d8bf0277e11f9c7a44372986f294e8de4930928c42e9"
+    }
+  }
+}

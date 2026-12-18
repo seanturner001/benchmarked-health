@@ -1,0 +1,13 @@
+{
+  "schema": "bh-pack-registry/1",
+  "packs": {
+    "toy_mail": {
+      "prefix": "t",
+      "version": "0.0.1-test",
+      "status": "draft",
+      "cases": 6,
+      "families": 2,
+      "family_size": 3
+    }
+  }
+}

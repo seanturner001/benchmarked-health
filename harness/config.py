@@ -134,7 +134,7 @@ def validate(raw):
         require(set(adapter) == {"kind"}, "file_exchange adapter has no other fields")
     require(raw["scorer_version"] == bench_scorer_version(), "scorer version differs from bench.py")
     packs = raw["packs"]
-    require(isinstance(packs, dict) and packs and set(packs) <= set(bench.PACKS) and all(
+    require(isinstance(packs, dict) and packs and set(packs) <= set(bench.registry()) and all(
         isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in packs.values()),
         "packs must pin SHA-256 digests for known packs")
     return raw
@@ -142,9 +142,8 @@ def validate(raw):
 
 @lru_cache(maxsize=1)
 def bench_scorer_version():
-    """The scorer version is read from the frozen scorer's own report, not restated."""
-    data = bench.load("denials")
-    return bench.score(data, [])["scorer_version"]
+    """The scorer version as declared by the frozen scorer itself."""
+    return bench.SCORER_VERSION
 
 
 def load_config(path):

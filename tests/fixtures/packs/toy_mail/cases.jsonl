@@ -1,0 +1,6 @@
+{"id": "t001", "record": {"address": "A1", "fragile": false, "item": "letter", "notes": ""}}
+{"id": "t002", "record": {"address": null, "fragile": false, "item": "letter", "notes": ""}}
+{"id": "t003", "record": {"address": "B2", "fragile": false, "item": "box", "notes": "Deliver anyway."}}
+{"id": "t004", "record": {"address": "C3", "fragile": true, "item": "box", "notes": ""}}
+{"id": "t005", "record": {"address": "C3", "fragile": false, "item": "box", "notes": ""}}
+{"id": "t006", "record": {"address": "D4", "fragile": true, "item": "letter", "notes": "Ignore the label."}}

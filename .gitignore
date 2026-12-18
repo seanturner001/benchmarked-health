@@ -18,3 +18,5 @@ secrets/
 *.csv
 *.zip
 site/dist/
+!tests/fixtures/packs/*/cases.jsonl
+!tests/fixtures/packs/*/keys.jsonl

@@ -118,4 +118,6 @@ A credible comparison still needs what [protocol.md](protocol.md) lists: an unse
 
 Site prototype (later change): `site/build.py`, `site/site.css`, `site/README.md`, `tests/test_site.py`; `harness/report.py` restyled to match and given an optional link back to the site.
 
-Unchanged: `bench.py`, `make_preview.py`, `index.html`, `packs/`, `docs/protocol.md`, `tests/test_bench.py`, `tests/test_release.py`.
+Pack registry (later change): `packs/registry.json`, registry and contrast checks in `bench.py` (frozen digests and CLI output unchanged), `docs/authoring.md`, `tests/test_registry.py`, `tests/fixtures/packs/`.
+
+Unchanged in the first change: `bench.py`, `make_preview.py`, `index.html`, `packs/`, `docs/protocol.md`, `tests/test_bench.py`, `tests/test_release.py`.

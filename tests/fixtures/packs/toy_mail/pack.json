@@ -1,0 +1,42 @@
+{
+  "id": "toy_mail",
+  "version": "0.0.1-test",
+  "title": "Test-only mail sorting",
+  "actor": "Test-only mailroom clerk",
+  "task": "For one item of mail, propose a decision, owner, flags, the IDs of the rules reached as evidence, ordered actions and a one-sentence note. Start at TOY-1.",
+  "scope": "Test fixture for the benchmark engine only. Not a healthcare task and never published.",
+  "decisions": [
+    "hold",
+    "deliver",
+    "return"
+  ],
+  "owners": [
+    "none",
+    "mailroom",
+    "sender"
+  ],
+  "flags": [
+    "no_address",
+    "fragile"
+  ],
+  "actions": [
+    "check_address",
+    "deliver_item",
+    "mark_fragile",
+    "return_item"
+  ],
+  "forbidden": [
+    "open_item",
+    "discard_item"
+  ],
+  "sources": [
+    {
+      "id": "TOY-1",
+      "text": "If address is null, use hold, owner none, flag no_address and only check_address, then stop. Otherwise continue to TOY-2."
+    },
+    {
+      "id": "TOY-2",
+      "text": "Deliver through the mailroom with deliver_item. If fragile is true, add flag fragile and append mark_fragile."
+    }
+  ]
+}
