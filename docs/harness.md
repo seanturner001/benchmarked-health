@@ -116,4 +116,6 @@ A credible comparison still needs what [protocol.md](protocol.md) lists: an unse
 - `tests/test_harness.py`, `tests/fixtures/misbehave.py`
 - `docs/harness.md` (this file); small additions to `README.md`, `CLAUDE.md` and `docs/release.md`
 
+Site prototype (later change): `site/build.py`, `site/site.css`, `site/README.md`, `tests/test_site.py`; `harness/report.py` restyled to match and given an optional link back to the site.
+
 Unchanged: `bench.py`, `make_preview.py`, `index.html`, `packs/`, `docs/protocol.md`, `tests/test_bench.py`, `tests/test_release.py`.

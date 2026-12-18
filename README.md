@@ -54,6 +54,10 @@ python3 evaluate.py demo
 
 Open `runs/demo/index.html`. The reports label every result as a fixture, list corrections, new errors and missing cases, and keep structured proposals, human review and observed state apart. Nothing is ranked. See [the harness guide](docs/harness.md) for the adapter contract, run types, verification, replay and how to connect a real model.
 
+## Site prototype
+
+`python3 site/build.py` builds a local prototype of benchmarked.health in `site/dist/` from fresh, verified runs. See [site/README.md](site/README.md) for the design rules. Nothing is deployed.
+
 ## Read the results
 
 Every pack has five families of five variants. The report shows structured passes, failure reasons, forbidden proposals and counts by family. The note must be present. A person still needs to check its truth, brevity and usefulness. A proposed action provides no proof of execution. All keys are exposed. No public ranks, certification or regulatory assurances are supported.

@@ -8,7 +8,7 @@
 
 ```sh
 git init -b main
-git add .gitattributes .gitignore README.md CLAUDE.md bench.py make_preview.py evaluate.py harness agents docs packs tests index.html
+git add .gitattributes .gitignore README.md CLAUDE.md bench.py make_preview.py evaluate.py harness agents site docs packs tests index.html
 git diff --cached --check
 git diff --cached --stat
 ```

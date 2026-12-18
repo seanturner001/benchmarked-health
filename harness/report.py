@@ -13,26 +13,31 @@ CHANGE_LABEL = {
     "unchanged_passes": "Both passed",
 }
 STYLE = """
-*{box-sizing:border-box}body{margin:0;background:#f8f8f4;color:#142e32;font:16px/1.5 system-ui,sans-serif}
-header,main,footer{max-width:1120px;margin:auto;padding:0 24px}
-header,footer{display:flex;flex-wrap:wrap;gap:1em;justify-content:space-between;padding-block:20px;font-size:14px}
-header{border-bottom:1px solid #cedbd8}footer{border-top:1px solid #cedbd8;margin-top:32px}
-.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;padding:8px;z-index:2}
-h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.02em}h1{font-size:clamp(30px,5vw,48px);line-height:1.1}
-h2{font-size:28px;margin:8px 0}h3{font-size:18px;margin:4px 0}
-small,.label{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#19635d}
-a,summary{color:#0a6059;font-weight:600}summary{cursor:pointer;padding:8px 0}
-section{border-top:1px solid #bccdc9;padding:24px 0}
-.banner{border:2px solid #8a5a00;background:#fff6e0;color:#3d2a00;border-radius:10px;padding:14px 18px}
-table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0}caption{text-align:left;font-weight:600;padding:6px 0}
-th,td{border:1px solid #d3dfdb;padding:7px 10px;text-align:left;vertical-align:top}th{background:#edf5f1}
-code{overflow-wrap:anywhere;font-size:13px}dl.facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px}
-dt{font-weight:600}dd{margin:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-article{background:#fff;border:1px solid #d3dfdb;border-radius:10px;padding:16px;min-width:0}
-.pass{color:#0b5d1e;font-weight:700}.fail{color:#8b1a1a;font-weight:700}.forbidden{color:#8b1a1a;font-weight:700}
-blockquote{margin:6px 0;padding:8px 12px;border-left:4px solid #bccdc9;background:#f4f7f6;overflow-wrap:anywhere}
-ul,ol{margin:4px 0 8px;padding-left:22px}.case{border:1px solid #d3dfdb;border-radius:10px;padding:4px 14px;margin:10px 0;background:#fbfcfb}
-@media(max-width:720px){.pair{grid-template-columns:1fr}header,main,footer{padding-inline:14px}}
+*{box-sizing:border-box}html{font-size:16px}
+body{margin:0;background:#fff;color:#111418;font:400 1rem/1.6 Charter,"Bitstream Charter","Sitka Text",Cambria,serif}
+header,main,footer{max-width:1120px;margin:auto;padding:0 28px}
+header{display:flex;flex-wrap:wrap;gap:1em;justify-content:space-between;align-items:baseline;padding-block:18px 10px;border-bottom:3px solid #111418;font:400 13px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+header strong{font:400 21px/1 Charter,"Bitstream Charter",Cambria,serif}footer{border-top:3px solid #111418;margin-top:32px;padding-block:16px 32px;display:flex;flex-wrap:wrap;gap:1em;justify-content:space-between;font:400 12.5px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#434951}
+a{color:inherit;text-underline-offset:3px}a:hover{color:#A4161A}a:focus-visible,summary:focus-visible{outline:2px solid #111418;outline-offset:3px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;padding:8px;border:1px solid #111418;z-index:2}
+h1,h2{font-weight:400;letter-spacing:-.01em}h1{font-size:2.1rem;line-height:1.15;margin:26px 0 16px}h2{font-size:1.5rem;margin:6px 0 10px}h3{font:italic 400 1.02rem/1.4 Charter,Cambria,serif;margin:10px 0 4px}
+small,.label{font:500 13px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;font-variant:all-small-caps;letter-spacing:.06em;color:#6A7079}
+summary{cursor:pointer;padding:9px 0;font:400 14.5px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+section{border-top:1px solid #D6D9DD;padding:28px 0}
+.banner{border-top:1px solid #111418;border-bottom:1px solid #111418;padding:12px 0;margin:18px 0 0;font-size:.97rem}
+table{border-collapse:collapse;width:100%;margin:12px 0;font:400 13.5px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+caption{text-align:left;font:400 15px/1.45 Charter,Cambria,serif;padding:0 0 8px}
+thead th{border-top:2px solid #111418;border-bottom:1px solid #111418;font-weight:500;padding:7px 12px 7px 0;text-align:left}
+tbody th,tbody td{border-bottom:1px solid #ECEEF0;padding:7px 12px 7px 0;text-align:left;vertical-align:top;font-weight:400}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:2px solid #111418}
+td code{overflow-wrap:anywhere}code{font:400 12.5px "IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace}
+dl.facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 18px;font:400 13.5px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+dt{color:#6A7079}dd{margin:0}.pair{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #111418}
+article{padding:12px 16px 8px 0;min-width:0;font:400 13.5px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}article+article{padding-left:16px;border-left:1px solid #D6D9DD}
+.pass{color:#1D4D3F;font-weight:500}.fail,.forbidden{color:#A4161A;font-weight:500}
+blockquote{margin:6px 0;padding:2px 0 2px 12px;border-left:2px solid #D6D9DD;font-family:Charter,Cambria,serif;overflow-wrap:anywhere}
+ul,ol{margin:4px 0 8px;padding-left:20px}.case{border-bottom:1px solid #D6D9DD}
+@media(max-width:720px){table{display:block;overflow-x:auto}.pair{grid-template-columns:1fr}article+article{border-left:0;padding-left:0;border-top:1px solid #D6D9DD}header,main,footer{padding-inline:16px}}
 @media print{.skip{display:none}details{break-inside:avoid}}
 """
 
@@ -132,7 +137,7 @@ def config_tables(c):
             f'<tbody>{controlled}</tbody></table></details>')
 
 
-def render(c):
+def render(c, home=None):
     a, b = c["arms"]
     label = SHORT_LABEL[c["run_type"]]
     banner = (f'<p class="banner" role="note"><b>{esc(label.upper())}S.</b> '
@@ -157,13 +162,14 @@ def render(c):
     allowed = ", ".join(f"<code>{esc(t)}</code>" for t in c["allowed_next_steps"])
     forbidden = ", ".join(f"<code>{esc(t)}</code>" for t in c["forbidden_next_steps"])
     review = c["human_review"]
+    back = f'<a href="{esc(home)}">Back to the ledger</a> · ' if home else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(c["pack_title"])} · {esc(label)} comparison</title>
 <style>{STYLE}</style></head><body>
 <a class="skip" href="#cases">Skip to the case comparison</a>
-<header><strong>Benchmarked.health practice harness</strong><span>Comparison report · harness {esc(HARNESS_VERSION)}</span></header>
+<header><strong>benchmarked.health</strong><span>{back}Comparison report · harness {esc(HARNESS_VERSION)}</span></header>
 <main>
 {banner}
 <h1>{esc(c["pack_title"])}: two agents, same inputs</h1>

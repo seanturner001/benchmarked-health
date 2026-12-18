@@ -1,0 +1,162 @@
+/* benchmarked.health · "clinical ledger" design system, prototype 0.1
+   Paper and ink. One signal color, reserved for failures and section marks.
+   Square corners, ruled tables, numbered sections, margin notes. No shadows,
+   gradients, rounded cards or web fonts: the page must work offline. */
+:root {
+  --ink: #111418; --ink-2: #434951; --ink-3: #6A7079;
+  --rule: #D6D9DD; --rule-faint: #ECEEF0; --paper: #FFFFFF; --wash: #F5F6F7;
+  --signal: #A4161A; --verified: #1D4D3F;
+  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, "Iowan Old Style", serif;
+  --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --measure: 38rem;
+}
+* { box-sizing: border-box; }
+html { font-size: 17px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.6 var(--serif); }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--signal); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 16px; background: var(--paper); padding: 8px 12px; z-index: 2; border: 1px solid var(--ink); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+.num, td, .ledger { font-variant-numeric: tabular-nums lining-nums; }
+code, .mono { font-family: var(--mono); font-size: .82em; }
+
+/* Disclosure strip: the first thing anyone reads. */
+.disclosure { background: var(--ink); color: #FFFFFF; font: 400 13px/1.5 var(--sans); }
+.disclosure .wrap { display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; padding-block: 9px; }
+.disclosure b { font-weight: 500; }
+.disclosure a { color: #FFFFFF; }
+
+/* Masthead, set like the head of a journal. */
+.masthead { border-bottom: 3px solid var(--ink); }
+.masthead .wrap { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 24px; padding-block: 26px 14px; }
+.wordmark { font: 400 1.55rem/1 var(--serif); letter-spacing: -.01em; text-decoration: none; }
+.wordmark span { color: var(--ink-3); }
+.issue { justify-self: end; text-align: right; font: 400 12.5px/1.5 var(--sans); color: var(--ink-2); }
+.masthead + .subhead { border-bottom: 1px solid var(--ink); }
+.subhead .wrap { display: flex; flex-wrap: wrap; gap: 6px 28px; padding-block: 8px; font: 400 13px/1.5 var(--sans); }
+.subhead a { text-decoration: none; }
+.subhead a:hover { text-decoration: underline; }
+
+/* Sections: number in the left margin, text in the measure, notes on the right. */
+.sec { display: grid; grid-template-columns: 6rem minmax(0, var(--measure)) minmax(13rem, 1fr); column-gap: 40px; padding: 56px 0 48px; border-top: 1px solid var(--rule); }
+.sec:first-of-type { border-top: 0; }
+.sec > .no { font: 400 15px/2.2 var(--mono); color: var(--signal); }
+.sec > .body { min-width: 0; max-width: var(--measure); }
+.sec > .body.wide { max-width: none; }
+.sec > .notes { font: 400 13px/1.55 var(--sans); color: var(--ink-2); border-left: 1px solid var(--rule); padding-left: 18px; align-self: start; }
+.notes p { margin: 0 0 12px; }
+.notes .n { font-family: var(--mono); color: var(--signal); margin-right: 4px; }
+.wide { grid-column: 2 / 4; }
+
+h1 { font: 400 2.35rem/1.14 var(--serif); letter-spacing: -.018em; margin: 0 0 22px; max-width: 18em; }
+h2 { font: 400 1.75rem/1.2 var(--serif); letter-spacing: -.01em; margin: 0 0 16px; }
+h3 { font: italic 400 1.12rem/1.35 var(--serif); margin: 28px 0 8px; }
+p { margin: 0 0 16px; }
+.lede { font-size: 1.18rem; line-height: 1.55; color: var(--ink-2); }
+.label { font: 500 12px/1.4 var(--sans); color: var(--ink-3); font-variant: all-small-caps; letter-spacing: .06em; font-size: 14px; }
+
+/* Abstract box, the only boxed element on the page. */
+.abstract { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 14px 0 4px; margin: 28px 0 0; }
+.abstract p { font-size: .97rem; }
+
+/* Facts row: four numbers under the abstract. */
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--rule); margin-top: 28px; }
+.facts div { padding: 4px 16px 14px 0; }
+.facts div + div { padding-left: 16px; border-left: 1px solid var(--rule); }
+.facts strong { display: block; font: 400 2.1rem/1.1 var(--serif); }
+.facts span { font: 400 12.5px/1.4 var(--sans); color: var(--ink-2); }
+
+/* Ruled tables in the booktabs tradition: no verticals, three horizontal weights. */
+table { border-collapse: collapse; width: 100%; font: 400 14px/1.45 var(--sans); margin: 8px 0 6px; }
+.caption, caption { caption-side: top; text-align: left; font: 400 15px/1.45 var(--serif); padding: 0 0 10px; }
+.caption b, caption b { font-weight: 700; }
+thead th { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); text-align: left; font-weight: 500; padding: 8px 14px 8px 0; vertical-align: bottom; }
+tbody th, tbody td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--rule-faint); text-align: left; vertical-align: top; font-weight: 400; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 2px solid var(--ink); }
+td.r, th.r { text-align: right; }
+.nowrap { white-space: nowrap; }
+.scroll { overflow-x: auto; }
+.scroll table { min-width: 620px; }
+p.caption { margin: 16px 0 0; }
+.scroll:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.label .id { font-variant: normal; font-family: var(--mono); letter-spacing: 0; }
+.tablenote { font: 400 12.5px/1.5 var(--sans); color: var(--ink-2); margin-top: 6px; }
+
+/* Evidence levels are square stamps, never colored pills. */
+.lvl { display: inline-block; font: 500 10.5px/1 var(--mono); letter-spacing: .03em; border: 1px solid currentColor; padding: 3px 5px 2px; white-space: nowrap; }
+.lvl.fixture { color: var(--ink-3); }
+.lvl.reported { color: var(--ink); }
+.lvl.verified { color: var(--verified); }
+.fail { color: var(--signal); }
+.mk { display: inline-block; width: .6em; height: .6em; border: 1.5px solid currentColor; margin-right: .4em; }
+.mk.full { background: currentColor; }
+
+/* Figure: a matched pair of cases, the changed fact marked in the margin. */
+figure { margin: 8px 0 0; }
+figcaption { font: 400 15px/1.45 var(--serif); margin-bottom: 10px; }
+figcaption b { font-weight: 700; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.pair > div { padding: 14px 18px 12px 0; min-width: 0; }
+.pair > div + div { padding-left: 18px; border-left: 1px solid var(--rule); }
+.pair dl { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 6px 12px; margin: 10px 0 0; font: 400 13.5px/1.45 var(--sans); }
+.pair dl > div { display: contents; }
+.pair dt { color: var(--ink-3); }
+.pair dd { margin: 0; overflow-wrap: anywhere; }
+.pair .changed dd, .pair .changed dt { color: var(--signal); }
+.pair ol { margin: 0; padding-left: 1.2em; }
+
+/* Workflow list. */
+.workflows { list-style: none; margin: 0; padding: 0; counter-reset: w; }
+.workflows > li { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); padding: 18px 0; border-top: 1px solid var(--rule); counter-increment: w; }
+.workflows > li::before { content: counter(w, lower-alpha) "."; font: italic 400 1.1rem/1.5 var(--serif); color: var(--ink-3); }
+.workflows h3 { margin: 0 0 6px; font-style: normal; font-size: 1.15rem; }
+
+/* Commitments, numbered like clauses. */
+.clauses { margin: 0; padding: 0; list-style: none; counter-reset: c; }
+.clauses li { counter-increment: c; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); padding: 12px 0; border-top: 1px solid var(--rule-faint); }
+.clauses li::before { content: counter(c) "."; font: 400 14px/1.75 var(--mono); color: var(--signal); }
+.clauses b { font-weight: 700; }
+
+/* Reader index. */
+.readers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--ink); }
+.readers > div { padding: 16px 20px 6px 0; }
+.readers > div + div { padding-left: 20px; border-left: 1px solid var(--rule); }
+.readers h3 { margin: 0 0 8px; font-style: normal; font-size: 1.05rem; }
+.readers ul { margin: 0; padding: 0; list-style: none; font: 400 14px/1.5 var(--sans); }
+.readers li { padding: 4px 0; }
+
+.colophon { border-top: 3px solid var(--ink); margin-top: 24px; }
+.colophon .wrap { display: grid; grid-template-columns: 6rem minmax(0, 1fr); column-gap: 40px; padding-block: 22px 40px; font: 400 12.5px/1.6 var(--sans); color: var(--ink-2); }
+.colophon dl { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 2px 16px; margin: 0; }
+.colophon dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 1120px) {
+  .sec { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .sec > .notes { grid-column: 2; margin-top: 24px; }
+  .wide { grid-column: 2; }
+}
+@media (max-width: 680px) {
+  html { font-size: 16px; }
+  .wrap { padding: 0 18px; }
+  .masthead .wrap { grid-template-columns: 1fr; }
+  .issue { justify-self: start; text-align: left; }
+  .sec { grid-template-columns: 1fr; padding: 40px 0 32px; }
+  .sec > .no { line-height: 1.4; margin-bottom: 8px; }
+  .sec > .notes, .wide { grid-column: 1; }
+  h1 { font-size: 2.05rem; }
+  .facts { grid-template-columns: 1fr 1fr; }
+  .facts div:nth-child(3) { border-left: 0; padding-left: 0; }
+  .pair, .readers { grid-template-columns: 1fr; }
+  .pair > div + div, .readers > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); }
+  .colophon .wrap, .colophon dl { grid-template-columns: 1fr; }
+  table { font-size: 13px; }
+}
+@media print {
+  .disclosure { background: none; color: var(--ink); border-bottom: 1px solid var(--ink); }
+  .disclosure a { color: var(--ink); }
+  .subhead, .skip { display: none; }
+  .sec { break-inside: avoid; }
+}
