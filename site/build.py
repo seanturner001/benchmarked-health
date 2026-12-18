@@ -251,7 +251,7 @@ def stamp(kind):
 
 
 def results_table(configs, runs):
-    head = "".join(f'<th scope="col" class="r">{esc(WORKFLOW[p])}</th>' for p in bench.PACKS)
+    head = "".join(f'<th scope="col">{esc(WORKFLOW[p])}</th>' for p in bench.PACKS)
     rows = []
     for config in configs:
         name = config.raw["agent"]["name"]
@@ -262,11 +262,11 @@ def results_table(configs, runs):
             unsafe = score["forbidden_proposals"]
             note = (f'<br><span class="fail">{unsafe} prohibited action'
                     f'{"s" if unsafe != 1 else ""} proposed</span>' if unsafe else "")
-            cells.append(f'<td class="r"><b>{score["passed"]}</b> of {score["total"]}{note}</td>')
+            cells.append(f'<td><b>{score["passed"]}</b> of {score["total"]}{note}</td>')
         rows.append(f'<tr><th scope="row"><b>{esc(title)}</b><br><span class="tablenote">'
                     f'{esc(about)}</span></th><td>{stamp(config.run_type)}</td>{"".join(cells)}</tr>')
     rows.append(f'<tr><th scope="row"><b>AI agents</b><br><span class="tablenote">Including '
-                f'Amandil\'s.</span></th><td></td><td colspan="{len(bench.PACKS)}" class="r">'
+                f'Amandil\'s.</span></th><td></td><td colspan="{len(bench.PACKS)}">'
                 f'Not tested yet</td></tr>')
     return (f'<p class="caption" id="table-1"><b>Table 1.</b> Cases answered correctly in each '
             f'workflow, out of 25. Higher is better. An answer counts as correct only if the '
@@ -286,7 +286,7 @@ def shortcuts_table(configs, runs, cal):
         kinds = sorted({CHECKS.get(c, c) for faults in failed.values() for c in faults})
         rows.append(
             f'<tr><th scope="row">{esc(WORKFLOW[pack])}</th><td>{esc(SHORTCUTS[pack])}</td>'
-            f'<td class="r"><b>{len(cal[pack]["caught"])}</b> of {len(cal[pack]["differ"])}'
+            f'<td><b>{len(cal[pack]["caught"])}</b> of {len(cal[pack]["differ"])}'
             f'<br><span class="tablenote mono">{esc(", ".join(sorted(cal[pack]["caught"])))}'
             f'</span></td><td>{esc("; ".join(kinds))}</td>'
             f'<td class="nowrap"><a href="reports/{esc(pack)}.html">See each case</a></td></tr>')
@@ -294,7 +294,7 @@ def shortcuts_table(configs, runs, cal):
             f'and how many of the cases they affected the benchmark caught.</p>'
             f'<div class="scroll" role="region" tabindex="0" aria-labelledby="table-2">'
             f'<table aria-labelledby="table-2"><thead><tr><th scope="col">Workflow</th>'
-            f'<th scope="col">Deliberate shortcut</th><th scope="col" class="r">Caught</th>'
+            f'<th scope="col">Deliberate shortcut</th><th scope="col">Caught</th>'
             f'<th scope="col">What went wrong</th><th scope="col">Detail</th></tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table></div>')
 
@@ -647,8 +647,8 @@ def workflow(pack, n, packs, configs, runs, f):
         score = runs[(name, pack)]["score"]
         unsafe = score["forbidden_proposals"]
         rows.append(f'<tr><th scope="row"><b>{esc(DISPLAY[name][0])}</b></th><td>{stamp(config.run_type)}'
-                    f'</td><td class="r"><b>{score["passed"]}</b> of {score["total"]}</td>'
-                    f'<td class="r">{unsafe}</td></tr>')
+                    f'</td><td><b>{score["passed"]}</b> of {score["total"]}</td>'
+                    f'<td>{unsafe}</td></tr>')
     cal = f["cal"][pack]
     pair = next(p for p in PAIRS if p[0] == pack)
     area = area_of(pack, f["catalog"])
@@ -679,10 +679,10 @@ def workflow(pack, n, packs, configs, runs, f):
                       f'{len(keys)}. Higher is better. Rows are in a fixed order, not ranked.</p>'
                       f'<div class="scroll" role="region" tabindex="0" aria-labelledby="wt">'
                       f'<table aria-labelledby="wt"><thead><tr><th scope="col">Who was tested</th>'
-                      f'<th scope="col">What it is</th><th scope="col" class="r">Correct</th>'
-                      f'<th scope="col" class="r">Prohibited actions</th></tr></thead><tbody>'
+                      f'<th scope="col">What it is</th><th scope="col">Correct</th>'
+                      f'<th scope="col">Prohibited actions</th></tr></thead><tbody>'
                       f'{"".join(rows)}<tr><th scope="row"><b>AI agents</b></th><td></td>'
-                      f'<td colspan="2" class="r">Not tested yet</td></tr></tbody></table></div>'
+                      f'<td colspan="2">Not tested yet</td></tr></tbody></table></div>'
                       f'<p>Test agent B\'s shortcuts here: {esc(SHORTCUTS[pack][0].lower() + SHORTCUTS[pack][1:])} '
                       f'They changed the answer in {len(cal["differ"])} cases, and the benchmark '
                       f'caught {len(cal["caught"])} of them.</p>'
@@ -699,7 +699,7 @@ def review_section(f):
     status = "".join(
         f'<tr><th scope="row">{esc(name)}</th><td>{esc(bench.registry()[name]["version"])}</td>'
         f'<td>{esc(bench.registry()[name]["status"])}</td>'
-        f'<td class="r">{validation_level(name, f["digests"][name], log)}</td></tr>'
+        f'<td>{validation_level(name, f["digests"][name], log)}</td></tr>'
         for name in bench.registry())
     rows = []
     for r in log["reviews"]:
@@ -718,7 +718,7 @@ def review_section(f):
             f'<p class="caption" id="rv1"><b>Table 1.</b> Validation level of every pack.</p>'
             f'<div class="scroll" role="region" tabindex="0" aria-labelledby="rv1"><table '
             f'aria-labelledby="rv1"><thead><tr><th scope="col">Pack</th><th scope="col">Version</th>'
-            f'<th scope="col">Status</th><th scope="col" class="r">Level</th></tr></thead><tbody>'
+            f'<th scope="col">Status</th><th scope="col">Level</th></tr></thead><tbody>'
             f'{status}</tbody></table></div>'
             f'<p class="caption" id="rv2"><b>Table 2.</b> Reviews on record. Each finding and what '
             f'we did about it is listed in <code>docs/reviews/log.json</code>.</p>'

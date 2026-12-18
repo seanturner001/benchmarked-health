@@ -76,7 +76,6 @@ table { border-collapse: collapse; width: 100%; font: 400 14px/1.45 var(--sans);
 thead th { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); text-align: left; font-weight: 500; padding: 8px 14px 8px 0; vertical-align: bottom; }
 tbody th, tbody td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--rule-faint); text-align: left; vertical-align: top; font-weight: 400; }
 tbody tr:last-child th, tbody tr:last-child td { border-bottom: 2px solid var(--ink); }
-td.r, th.r { text-align: right; }
 .nowrap { white-space: nowrap; }
 .scroll { overflow-x: auto; }
 .scroll table { min-width: 620px; }
