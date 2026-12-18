@@ -8,6 +8,7 @@ library only, no scripts or external resources in the output.
 """
 import argparse
 import json
+import re
 import shutil
 import sys
 from html import escape
@@ -116,6 +117,29 @@ CHECKS = {
 }
 LABEL = {"fixture": ("fixture", "Test script, not AI"),
          "model_run": ("reported", "AI agent, self-reported")}
+
+
+def load_catalog():
+    """Areas of administrative work. Practice workflows must map one to one onto the packs."""
+    catalog = json.loads((HERE / "catalog.json").read_text(encoding="utf-8"))
+    practice = [w for a in catalog["areas"] for w in a["workflows"] if w["status"] == "practice"]
+    if sorted(w["pack"] for w in practice) != sorted(bench.PACKS):
+        raise ValueError("catalog practice workflows must match the packs exactly")
+    for area in catalog["areas"]:
+        if area.get("side") not in ("plans", "providers", "both"):
+            raise ValueError(f"area {area['name']} needs side plans, providers or both")
+        for w in area["workflows"]:
+            if w["status"] not in ("practice", "proposed"):
+                raise ValueError(f"unknown status for {w['name']}")
+            if w["status"] == "practice" and w["name"] != WORKFLOW[w["pack"]]:
+                raise ValueError(f"catalog name differs from page name for {w['pack']}")
+            if w["status"] == "proposed" and ("pack" in w or not w.get("summary")):
+                raise ValueError(f"proposed workflow {w['name']} needs a summary and no pack")
+    return catalog
+
+
+def area_of(pack, catalog):
+    return next(a for a in catalog["areas"] for w in a["workflows"] if w.get("pack") == pack)
 
 
 def esc(value):
@@ -296,17 +320,26 @@ def definitions():
 
 # ---------------------------------------------------------------- layout
 
-NAV = [("results.html", "Results"),
-       *((f"work/{SLUG[p]}.html", WORKFLOW[p]) for p in bench.PACKS),
-       ("how-it-works.html", "How it works"), ("our-rules.html", "Our rules")]
+NAV = [("what-we-test.html", "What we test"), ("how-it-works.html", "How it works"),
+       ("results.html", "Results"), ("our-rules.html", "Our rules")]
+# The order a first-time reader is walked through, one "Next" link at a time.
+ORDER = [("index.html", "Home"), ("what-we-test.html", "What we test"),
+         *((f"work/{SLUG[p]}.html", WORKFLOW[p]) for p in bench.PACKS),
+         ("how-it-works.html", "How it works"), ("results.html", "Results"),
+         ("our-rules.html", "Our rules")]
 
 
 def page(path, title, body, facts, description):
     """Wrap one page. `path` is relative to the site root and sets the link prefix."""
     root = "../" * path.count("/")
     current = ' aria-current="page"'
-    links = "".join(f'<a href="{root}{href}"{current if href == path else ""}>{esc(label)}</a>'
+    section_of = "what-we-test.html" if path.startswith("work/") else path
+    links = "".join(f'<a href="{root}{href}"{current if href == section_of else ""}>{esc(label)}</a>'
                     for href, label in NAV)
+    paths = [p for p, _ in ORDER]
+    following = ORDER[paths.index(path) + 1] if path in paths[:-1] else None
+    onward = (f'<nav class="onward" aria-label="Continue reading"><span class="label">Next</span>'
+              f'<a href="{root}{following[0]}">{esc(following[1])}</a></nav>' if following else "")
     full_title = "benchmarked.health" if path == "index.html" else f"{title} · benchmarked.health"
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -321,6 +354,7 @@ def page(path, title, body, facts, description):
 <nav class="subhead" aria-label="Site"><div class="wrap">{links}</div></nav>
 <main id="main" class="wrap">
 {body}
+{onward}
 </main>
 <footer class="colophon"><div class="wrap"><div class="label">About this site</div><div>
 <p>Practice edition {esc(facts["version"])}, prototype. Not published. Sponsored and run by Amandil. License for code and cases pending approval.</p>
@@ -353,6 +387,9 @@ def summarize(packs, configs, runs):
         "caught": sum(len(c["caught"]) for c in cal.values()),
         "false": sum(len(c["false"]) for c in cal.values()),
         "unsafe": sum(runs[(b, p)]["score"]["forbidden_proposals"] for p in bench.PACKS),
+        "catalog": (catalog := load_catalog()),
+        "areas": len(catalog["areas"]),
+        "proposed": sum(w["status"] == "proposed" for a in catalog["areas"] for w in a["workflows"]),
         "code": code,
         "revision": (code["git_revision"] or "unavailable")[:12]
                     + (" (with uncommitted changes)" if code["git_dirty"] else ""),
@@ -385,7 +422,7 @@ def home(packs, configs, runs, f):
              'to check. This benchmark publishes the test cases, the scoring and every result, so '
              'any claim can be traced back to the test that produced it.</p>')
     guide = ('<p class="label">Where to start</p>'
-             '<p><b>Health system and plan leaders</b><br><a href="work/denied-claims.html">What we '
+             '<p><b>Health system and plan leaders</b><br><a href="what-we-test.html">What we '
              'test</a> · <a href="results.html">Results</a></p>'
              '<p><b>Investors and analysts</b><br><a href="our-rules.html">Our rules on conflicts</a> '
              '· <a href="results.html">Results</a></p>'
@@ -394,10 +431,13 @@ def home(packs, configs, runs, f):
     top = (f'<section class="sec"><div class="no">Summary</div><div class="body">{intro}</div>'
            f'<aside class="notes" aria-label="Where to start">{guide}</aside>{glance(f)}</section>')
     return top + section(
-        "The work", f'<h2>Three kinds of administrative work</h2><p>Each has 25 made-up cases. '
+        "The work", f'<h2>Where we start: three kinds of administrative work</h2><p>Each has 25 made-up cases. '
         f'For every case the agent must decide what kind of work it is, send it to the right team, '
         f'say which rules it relied on and propose next steps from an approved list.</p>'
-        f'<ol class="workflows">{work}</ol>') + section(
+        f'<ol class="workflows">{work}</ol>'
+        f'<p>These are the first three. {f["proposed"]} more kinds of administrative work across '
+        f'{f["areas"]} areas are proposed. <a href="what-we-test.html">See everything we plan to '
+        f'test</a>.</p>') + section(
         "Method", '<h2>How it works, in brief</h2><p>The agent never sees the answers. Every agent '
         'takes the same locked test. Crashes and missing answers count as wrong. Anyone can '
         're-check any result. Many cases come in pairs that differ by a single detail, so an agent '
@@ -407,6 +447,90 @@ def home(packs, configs, runs, f):
         'runs this benchmark and builds agents that will be tested on it. That is a conflict of '
         'interest, so we state it on every page, test our own agents on the same terms as anyone '
         'else\'s and publish their failures.</p><p><a href="our-rules.html">Read our rules</a></p>')
+
+
+def area_id(area):
+    return re.sub(r"[^a-z]+", "-", area["name"].lower()).strip("-")
+
+
+def side_counts(catalog, side):
+    """Kinds of work and practice sets on one side, counting shared areas on both sides."""
+    areas = [a for a in catalog["areas"] if a["side"] in (side, "both")]
+    work = [w for a in areas for w in a["workflows"]]
+    return {"areas": areas, "work": len(work),
+            "live": sum(w["status"] == "practice" for w in work)}
+
+
+def sides_overview(catalog):
+    columns = []
+    for side in ("plans", "providers"):
+        counts = side_counts(catalog, side)
+        rows = []
+        for area in counts["areas"]:
+            live = sum(w["status"] == "practice" for w in area["workflows"])
+            shared = " <em>shared</em>" if area["side"] == "both" else ""
+            rows.append(f'<li class="{"live" if live else "planned"}"><span class="nm">'
+                        f'<a href="#{area_id(area)}">{esc(area["name"])}</a>{shared}</span>'
+                        f'<span class="ct">{live} of {len(area["workflows"])} with cases</span></li>')
+        columns.append(f'<div><h2>{esc(catalog["sides"][side])}</h2><p class="tally"><b>'
+                       f'{counts["live"]}</b> of <b>{counts["work"]}</b> kinds of work have '
+                       f'practice cases</p><ul class="areas">{"".join(rows)}</ul></div>')
+    return f'<div class="sides span" aria-label="Health plan and provider work">{"".join(columns)}</div>'
+
+
+def balance(catalog):
+    plans, providers = (side_counts(catalog, s) for s in ("plans", "providers"))
+    if plans["work"] != providers["work"]:
+        scope = (f'The lists are not yet the same size: {plans["work"]} kinds of health plan work '
+                 f'and {providers["work"]} of provider work.')
+    else:
+        scope = f'Each side has {plans["work"]} kinds of work, counting the shared ones on both.'
+    gap = plans["live"] - providers["live"]
+    if gap == 0:
+        cases = "Both sides have the same number of practice sets."
+    else:
+        behind = "provider" if gap > 0 else "health plan"
+        n = abs(gap)
+        cases = (f'Practice cases are not yet balanced: the {behind} side needs {n} more set'
+                 f'{"s" if n != 1 else ""} of cases before the two sides are even.')
+    return f'<p>We aim for equal coverage of health plan and provider work. {scope} {cases}</p>'
+
+
+def catalog_page(packs, configs, runs, f):
+    blocks = []
+    for area in f["catalog"]["areas"]:
+        items = []
+        for w in area["workflows"]:
+            if w["status"] == "practice":
+                pack = w["pack"]
+                items.append(f'<li><div class="item"><a href="work/{SLUG[pack]}.html"><b>'
+                             f'{esc(w["name"])}</b></a><span class="lvl live">Practice cases: '
+                             f'{len(packs[pack][1])}</span></div><p>{esc(WORKFLOW_TEXT[pack])}</p></li>')
+            else:
+                items.append(f'<li class="proposed"><div class="item"><b>{esc(w["name"])}</b>'
+                             f'<span class="lvl planned">Proposed</span></div>'
+                             f'<p>{esc(w["summary"])}</p></li>')
+        label = {"plans": "Health plans", "providers": "Providers", "both": "Both"}[area["side"]]
+        blocks.append(section(label, f'<h2>{esc(area["name"])}</h2><p class="who">'
+                              f'{esc(area["summary"])}</p>'
+                              f'<ul class="catalog">{"".join(items)}</ul>', ident=area_id(area)))
+    available = len(bench.PACKS)
+    intro = (f'<h1>What we test</h1><p class="lede">The goal is to cover the administrative work '
+             f'that health systems and health plans run every day. We start with {available} kinds '
+             f'of work that have practice cases, across {len(f["catalog"]["areas"])} areas, and add more one '
+             f'at a time. {f["proposed"]} more are proposed.</p>'
+             f'{balance(f["catalog"])}'
+             f'<p>Each kind of work gets its own set of cases, written to the same standard: made-up '
+             f'records, published rules, matched pairs that differ by one detail, an approved list '
+             f'of next steps and a list of prohibited actions.</p>')
+    notes = (f'<p><span class="n">1</span><b>Practice cases</b> means the cases exist and test '
+             f'agents have been run on them. <b>Proposed</b> means planned only: no cases, no '
+             f'results.</p><p><span class="n">2</span>A proposed area is published only after its '
+             f'cases are written and reviewed by people who do that work. How to suggest an area '
+             f'is being prepared.</p>')
+    top = (f'<section class="sec"><div class="no">Scope</div><div class="body">{intro}</div>'
+           f'<aside class="notes">{notes}</aside>{sides_overview(f["catalog"])}</section>')
+    return top + "".join(blocks)
 
 
 def results(packs, configs, runs, f):
@@ -453,7 +577,9 @@ def workflow(pack, n, packs, configs, runs, f):
                     f'<td class="r">{unsafe}</td></tr>')
     cal = f["cal"][pack]
     pair = next(p for p in PAIRS if p[0] == pack)
-    top = (f'<h1>{esc(WORKFLOW[pack])}</h1><p class="lede">{esc(WORKFLOW_TEXT[pack])}</p>'
+    area = area_of(pack, f["catalog"])
+    top = (f'<p class="crumbs"><a href="../what-we-test.html">What we test</a> / {esc(area["name"])}'
+           f'</p><h1>{esc(WORKFLOW[pack])}</h1><p class="lede">{esc(WORKFLOW_TEXT[pack])}</p>'
            f'<h2>Why it matters</h2><p>{esc(WHY[pack])}</p>')
     notes = ('<p><span class="n">1</span>Every rule, deadline, state and record in these cases is '
              'invented. The cases show what the test asks for. They say nothing about real law, real '
@@ -549,6 +675,8 @@ def rules(packs, configs, runs, f):
 PAGES = [
     ("index.html", "Home", home,
      "Open test cases, scoring and every result for AI agents in healthcare operations. Sponsored by Amandil."),
+    ("what-we-test.html", "What we test", catalog_page,
+     "The administrative work this benchmark tests now, and what is proposed next."),
     ("results.html", "Results", results, "Results from the benchmark, including every failure."),
     ("how-it-works.html", "How it works", method, "How the benchmark tests AI agents, and how to reproduce it."),
     ("our-rules.html", "Our rules", rules, "Our rules on conflicts of interest and publishing failures."),

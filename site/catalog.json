@@ -1,0 +1,132 @@
+{
+  "note": "Areas of healthcare administrative work, split into health plan (payer) work and provider work with equal coverage as the goal. A workflow with a pack has published practice cases. A proposed workflow has no cases, no results and no page. Draft list for maintainer review.",
+  "sides": {
+    "plans": "Health plans (payers)",
+    "providers": "Providers (health systems)",
+    "both": "Shared by both"
+  },
+  "areas": [
+    {
+      "name": "Utilization management",
+      "summary": "Reviewing requests for care against plan rules, on time.",
+      "workflows": [
+        {
+          "name": "Prior authorization",
+          "status": "practice",
+          "pack": "prior_auth"
+        },
+        {
+          "name": "Concurrent review",
+          "status": "proposed",
+          "summary": "Route ongoing hospital stays for timely review."
+        },
+        {
+          "name": "Appeals and grievances",
+          "status": "proposed",
+          "summary": "Classify member and provider appeals and route them within deadlines."
+        }
+      ],
+      "side": "plans"
+    },
+    {
+      "name": "Claims operations",
+      "summary": "Processing claims accurately and on time.",
+      "workflows": [
+        {
+          "name": "Pended claims",
+          "status": "proposed",
+          "summary": "Resolve or route claims held for review."
+        },
+        {
+          "name": "Coordination of benefits",
+          "status": "proposed",
+          "summary": "Work out which plan pays first."
+        }
+      ],
+      "side": "plans"
+    },
+    {
+      "name": "Eligibility and enrollment",
+      "summary": "Helping members get and keep coverage.",
+      "workflows": [
+        {
+          "name": "Medicaid renewals",
+          "status": "practice",
+          "pack": "hr1_medicaid"
+        },
+        {
+          "name": "Enrollment changes",
+          "status": "proposed",
+          "summary": "Apply enrollment and life-event changes correctly."
+        }
+      ],
+      "side": "plans"
+    },
+    {
+      "name": "Patient access",
+      "summary": "Getting patients referred, registered and cleared to be seen.",
+      "workflows": [
+        {
+          "name": "Referral intake",
+          "status": "proposed",
+          "summary": "Route incoming referrals and flag what is missing."
+        },
+        {
+          "name": "Insurance verification",
+          "status": "proposed",
+          "summary": "Confirm coverage and benefits before a visit."
+        },
+        {
+          "name": "Financial clearance",
+          "status": "proposed",
+          "summary": "Identify estimates, deposits or financial assistance needed before care."
+        }
+      ],
+      "side": "providers"
+    },
+    {
+      "name": "Revenue cycle",
+      "summary": "Turning care delivered into payment received.",
+      "workflows": [
+        {
+          "name": "Claim edits",
+          "status": "proposed",
+          "summary": "Correct claim errors before submission."
+        },
+        {
+          "name": "Denied claims",
+          "status": "practice",
+          "pack": "denials"
+        },
+        {
+          "name": "Payment variances",
+          "status": "proposed",
+          "summary": "Spot payments that differ from contract terms and route them."
+        },
+        {
+          "name": "Patient billing questions",
+          "status": "proposed",
+          "summary": "Route patient billing questions to the right team."
+        }
+      ],
+      "side": "providers"
+    },
+    {
+      "name": "Provider network",
+      "summary": "Keeping information about clinicians and facilities accurate.",
+      "workflows": [
+        {
+          "name": "Credentialing",
+          "status": "proposed",
+          "summary": "Track clinician credentials and what is missing."
+        },
+        {
+          "name": "Provider directory updates",
+          "status": "proposed",
+          "summary": "Apply directory changes and flag conflicts."
+        }
+      ],
+      "side": "both"
+    }
+  ]
+}

@@ -63,7 +63,7 @@ class SiteTests(unittest.TestCase):
 
     def test_expected_pages(self):
         self.assertEqual(set(self.pages), {
-            "index.html", "results.html", "how-it-works.html", "our-rules.html",
+            "index.html", "what-we-test.html", "results.html", "how-it-works.html", "our-rules.html",
             "work/denied-claims.html", "work/prior-authorization.html",
             "work/medicaid-renewals.html", "reports/denials.html", "reports/prior_auth.html",
             "reports/hr1_medicaid.html"})
@@ -102,8 +102,40 @@ class SiteTests(unittest.TestCase):
             if path == "index.html":
                 self.assertEqual(current, [])
             else:
+                expected = "what-we-test.html" if path.startswith("work/") else path
                 self.assertEqual(len(current), 1, path)
-                self.assertTrue(current[0].endswith(path.split("/")[-1]), path)
+                self.assertTrue(current[0].endswith(expected), path)
+
+    def test_reading_order_next_links(self):
+        order = [p for p, _ in site.ORDER]
+        self.assertEqual(set(order), {p for p in self.pages if not p.startswith("reports/")})
+        for here, there in zip(order, order[1:]):
+            html = self.pages[here]
+            onward = html[html.index('aria-label="Continue reading"'):]
+            self.assertIn(there.split("/")[-1], onward[:300], (here, there))
+        self.assertNotIn('aria-label="Continue reading"', self.pages[order[-1]])
+
+    def test_catalog_marks_what_exists_and_balances_sides(self):
+        catalog = site.load_catalog()
+        html = self.pages["what-we-test.html"]
+        for area in catalog["areas"]:
+            self.assertIn(f'id="{site.area_id(area)}"', html)
+            for w in area["workflows"]:
+                if w["status"] == "practice":
+                    self.assertIn(f'href="work/{site.SLUG[w["pack"]]}.html"><b>{w["name"]}</b>', html)
+                else:
+                    self.assertIn(f'<li class="proposed"><div class="item"><b>{w["name"]}</b>'
+                                  f'<span class="lvl planned">Proposed</span>', html)
+        plans, providers = (site.side_counts(catalog, s) for s in ("plans", "providers"))
+        self.assertEqual(plans["work"], providers["work"])
+        self.assertIn(f'<b>{plans["live"]}</b> of <b>{plans["work"]}</b>', html)
+        self.assertIn(f'<b>{providers["live"]}</b> of <b>{providers["work"]}</b>', html)
+        self.assertIn("provider side needs 1 more set of cases", html)
+        proposed = [w["name"] for a in catalog["areas"] for w in a["workflows"]
+                    if w["status"] == "proposed"]
+        for path in ("results.html", "index.html"):
+            for name in proposed:
+                self.assertNotIn(f">{name}<", self.pages[path])
 
     def test_numbers_come_from_runs(self):
         packs, configs, runs = self.data

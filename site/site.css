@@ -238,3 +238,42 @@ pre.cmd { font: 400 14px/1.5 var(--mono); background: var(--wash); border-left: 
 .prints { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .prints dt { margin-top: 10px; }
 .prints dd.mono { font-size: 12.5px; letter-spacing: 0; }
+
+/* Catalog of administrative work. */
+.who { color: var(--ink-2); }
+.catalog { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.catalog li { padding: 12px 0; border-bottom: 1px solid var(--rule-faint); }
+.catalog li p { margin: 4px 0 0; font: 400 14px/1.5 var(--sans); color: var(--ink-2); }
+.catalog .item { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; justify-content: space-between; }
+.catalog .proposed b { color: var(--ink-2); font-weight: 400; }
+.lvl.live { color: var(--ink); }
+.lvl.planned { color: var(--ink-3); border-style: dashed; }
+.crumbs { font: 400 13px/1.5 var(--sans); color: var(--ink-3); margin: 0 0 10px; }
+.onward { display: flex; gap: 14px; align-items: baseline; justify-content: flex-end; border-top: 2px solid var(--ink); margin: 8px 0 0; padding: 16px 0 8px; }
+.onward a { font: 400 1.35rem/1.3 var(--serif); }
+.onward a::after { content: " \2192"; }
+
+/* Proposed work is greyed out; the kinds of work with cases stand out. */
+.catalog li.proposed b, .catalog li.proposed p { color: var(--ink-3); }
+.catalog li.proposed b { font-weight: 400; }
+.catalog li:not(.proposed) { border-left: 3px solid var(--ink); padding-left: 12px; margin-left: -15px; }
+.catalog li:not(.proposed) a b { font-size: 1.05rem; }
+
+/* Two halves: health plan work and provider work. */
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 28px; border-top: 2px solid var(--ink); }
+.sides > div { padding: 14px 24px 6px 0; min-width: 0; }
+.sides > div + div { padding-left: 24px; border-left: 1px solid var(--rule); }
+.sides h2 { font-size: 1.35rem; margin: 0 0 4px; }
+.tally { font: 400 14px/1.5 var(--sans); color: var(--ink-2); margin: 0 0 8px; }
+.tally b { color: var(--ink); font-weight: 600; }
+.areas { list-style: none; margin: 0; padding: 0; }
+.areas li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--rule-faint); font: 400 14px/1.4 var(--sans); color: var(--ink-3); }
+.areas a { font: 400 1.08rem/1.35 var(--serif); }
+.areas .ct { font-size: 13px; color: var(--ink-2); }
+.areas em { font: 400 12px/1 var(--sans); font-style: normal; color: var(--ink-3); margin-left: 8px; }
+.areas li.planned a, .areas li.planned .ct { color: var(--ink-3); }
+@media (max-width: 680px) {
+  .sides { grid-template-columns: 1fr; }
+  .sides > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+  .catalog li:not(.proposed) { margin-left: 0; }
+}
