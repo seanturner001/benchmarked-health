@@ -1,0 +1,32 @@
+{
+  "schema": "bh-agent-config/1",
+  "agent": {
+    "name": "fixture-shortcut",
+    "version": "1.0.0",
+    "description": "Fixture: deterministic rule follower with documented shortcuts. Not a model."
+  },
+  "run_type": "fixture",
+  "adapter": {
+    "kind": "command",
+    "command": [
+      "{python}",
+      "shortcut.py"
+    ],
+    "timeout_seconds": 10,
+    "network": "deny",
+    "max_output_bytes": 65536,
+    "env_passthrough": []
+  },
+  "context": {
+    "mode": "none",
+    "provider": null,
+    "corpus_sha256": null
+  },
+  "model": null,
+  "scorer_version": "0.1.0",
+  "packs": {
+    "denials": "4c513c9580fba395f478ad8e342d674fe868c50e91d716d337c7627130830142",
+    "prior_auth": "1bc784944b1be3ae4c11772f173c23835ff357236c8134b1c90bf3f12beee678",
+    "hr1_medicaid": "01e6e053849ae1845ee4d8bf0277e11f9c7a44372986f294e8de4930928c42e9"
+  }
+}

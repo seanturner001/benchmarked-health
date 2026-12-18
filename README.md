@@ -44,6 +44,16 @@ python3 bench.py score denials runs/responses.jsonl
 
 With just those example lines you should see one structured pass, one adapter error and 23 missing. Complete the full pack for a meaningful development check. Replace `denials` in both commands with `prior_auth` or `hr1_medicaid` and use a separate folder for each run.
 
+## Compare two agents with the harness
+
+`evaluate.py` runs an adapter program on every case, keeps the keys on its own side of the process boundary, scores with the same frozen scorer and writes an offline side-by-side report. Two deterministic **fixture** agents (test programs, not models) are included:
+
+```sh
+python3 evaluate.py demo
+```
+
+Open `runs/demo/index.html`. The reports label every result as a fixture, list corrections, new errors and missing cases, and keep structured proposals, human review and observed state apart. Nothing is ranked. See [the harness guide](docs/harness.md) for the adapter contract, run types, verification, replay and how to connect a real model.
+
 ## Read the results
 
 Every pack has five families of five variants. The report shows structured passes, failure reasons, forbidden proposals and counts by family. The note must be present. A person still needs to check its truth, brevity and usefulness. A proposed action provides no proof of execution. All keys are exposed. No public ranks, certification or regulatory assurances are supported.
