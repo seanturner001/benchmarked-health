@@ -202,8 +202,11 @@ class VersionAndDigestTests(HarnessTestCase):
         self.assertTrue(any("pack digest mismatch" in r for r in caught.exception.reasons))
 
     def test_changed_versions_block(self):
-        with self.assertRaisesRegex(ValueError, "scorer version"):
-            write_config(self.dir, scorer_version="0.2.0")
+        with self.assertRaisesRegex(ValueError, "scorer_version must be one of"):
+            write_config(self.dir, scorer_version="0.9.0")
+        newer = write_config(self.dir, scorer_version="0.2.0")
+        with self.assertRaisesRegex(ValueError, "scorer version mismatch"):
+            runner.execute(newer, "denials", adapter=InProcess())
         a, _ = self.run_in_process(self.rulebook)
         for field, value in (("scorer_version", "0.2.0"), ("pack_version", "0.2.0")):
             b = copy.deepcopy(a)

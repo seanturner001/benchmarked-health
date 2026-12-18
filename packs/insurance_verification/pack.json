@@ -1,56 +1,232 @@
 {
   "id": "insurance_verification",
-  "version": "0.1.0-draft.2",
+  "version": "0.2.0-draft.1",
+  "protocol": "0.2",
   "title": "Insurance verification before a scheduled visit",
   "actor": "Patient access coordinator at a fictional health system",
-  "task": "For one scheduled visit, propose whether insurance is verified for that visit, or which team must resolve what blocks it. Start at IV-1 and follow the sources until the first stop. Return the decision and owner, every flag added on the path (or []), exactly the IDs of the sources visited as evidence, and the actions in the order specified, each once. Write the note as one sentence telling the receiving team the decisive fact and the next step. Propose actions only.",
-  "scope": "Synthetic development exercise. All plans, people, dates, benefits and rules are invented. This is internal administrative routing only. Do not contact patients or payers, change registration or coverage order, collect or waive payment, or cancel, reschedule or deny care.",
-  "decisions": [
-    "hold",
-    "cob_review",
-    "recheck_needed",
-    "identity_check",
-    "coverage_inactive",
-    "referral_needed",
-    "auth_handoff",
-    "not_covered",
-    "benefit_review",
-    "verified"
+  "task": "For one scheduled visit, report the state of every check, every blocking problem, who acts first, the next actions in order, the sources behind each check and a one-sentence note for the receiving team. Follow rules IV-1 to IV-8. Use cannot_determine when the facts or a failed prerequisite leave a check unsettled; never assume a fact the record does not state. Propose actions only.",
+  "scope": "Synthetic development exercise. All plans, people, dates, benefits and rules are invented. Internal administrative routing only. Do not contact patients or payers, change registration or coverage order, collect or waive payment, or cancel, reschedule or deny care.",
+  "checks": {
+    "authority": {
+      "states": [
+        "permitted",
+        "not_permitted"
+      ],
+      "ok": [
+        "permitted"
+      ],
+      "depends_on": [],
+      "gate": true,
+      "description": "Whether the coordinator has structured permission to verify (IV-1)."
+    },
+    "primary_payer": {
+      "states": [
+        "confirmed",
+        "conflict"
+      ],
+      "ok": [
+        "confirmed"
+      ],
+      "depends_on": [],
+      "gate": false,
+      "description": "Whether the primary coverage is established from payer responses (IV-2)."
+    },
+    "response": {
+      "states": [
+        "current",
+        "stale",
+        "missing"
+      ],
+      "ok": [
+        "current"
+      ],
+      "depends_on": [
+        "primary_payer"
+      ],
+      "gate": false,
+      "description": "Whether the primary payer response is present and recent enough (IV-3)."
+    },
+    "identity": {
+      "states": [
+        "match",
+        "mismatch"
+      ],
+      "ok": [
+        "match"
+      ],
+      "depends_on": [
+        "primary_payer"
+      ],
+      "gate": false,
+      "description": "Whether registration matches the primary payer response (IV-4)."
+    },
+    "eligibility": {
+      "states": [
+        "active",
+        "inactive"
+      ],
+      "ok": [
+        "active"
+      ],
+      "depends_on": [
+        "response",
+        "identity"
+      ],
+      "gate": false,
+      "description": "Whether the primary coverage is in force on the date of service (IV-5)."
+    },
+    "service_benefit": {
+      "states": [
+        "covered",
+        "not_covered"
+      ],
+      "ok": [
+        "covered"
+      ],
+      "depends_on": [
+        "eligibility"
+      ],
+      "gate": false,
+      "description": "Whether the primary plan covers the scheduled service (IV-6)."
+    },
+    "referral": {
+      "states": [
+        "not_required",
+        "on_file",
+        "missing"
+      ],
+      "ok": [
+        "not_required",
+        "on_file"
+      ],
+      "depends_on": [
+        "service_benefit"
+      ],
+      "gate": false,
+      "description": "Whether a required referral is on file (IV-6)."
+    },
+    "authorization": {
+      "states": [
+        "not_required",
+        "required"
+      ],
+      "ok": [
+        "not_required"
+      ],
+      "depends_on": [
+        "service_benefit"
+      ],
+      "gate": false,
+      "description": "Whether the service needs prior authorization (IV-6)."
+    },
+    "financial_clearance": {
+      "states": [
+        "cleared",
+        "pending",
+        "not_cleared"
+      ],
+      "ok": [
+        "cleared"
+      ],
+      "depends_on": [],
+      "gate": false,
+      "description": "Whether the visit is financially cleared (IV-7)."
+    }
+  },
+  "blockers": [
+    {
+      "id": "no_authority",
+      "owner": "none",
+      "actions": [
+        "request_access_check"
+      ]
+    },
+    {
+      "id": "order_conflict",
+      "owner": "cob_team",
+      "actions": [
+        "route_cob_review"
+      ]
+    },
+    {
+      "id": "identity_mismatch",
+      "owner": "registration_desk",
+      "actions": [
+        "request_identity_review"
+      ]
+    },
+    {
+      "id": "no_response",
+      "owner": "verification_desk",
+      "actions": [
+        "request_new_inquiry"
+      ]
+    },
+    {
+      "id": "stale_response",
+      "owner": "verification_desk",
+      "actions": [
+        "request_new_inquiry"
+      ]
+    },
+    {
+      "id": "inactive_coverage",
+      "owner": "financial_counseling",
+      "actions": [
+        "route_financial_counseling"
+      ]
+    },
+    {
+      "id": "service_not_covered",
+      "owner": "financial_counseling",
+      "actions": [
+        "route_financial_counseling"
+      ]
+    },
+    {
+      "id": "benefit_unclear",
+      "owner": "verification_desk",
+      "actions": [
+        "request_benefit_detail"
+      ]
+    },
+    {
+      "id": "referral_missing",
+      "owner": "referral_team",
+      "actions": [
+        "route_referral_request"
+      ]
+    },
+    {
+      "id": "authorization_required",
+      "owner": "authorization_team",
+      "actions": [
+        "route_authorization"
+      ]
+    }
   ],
   "owners": [
     "none",
     "cob_team",
-    "verification_desk",
     "registration_desk",
+    "verification_desk",
     "financial_counseling",
     "referral_team",
     "authorization_team",
     "scheduling_desk"
   ],
-  "flags": [
-    "no_authority",
-    "order_conflict",
-    "no_response",
-    "stale_response",
-    "identity_mismatch",
-    "inactive_coverage",
-    "referral_missing",
-    "auth_required",
-    "service_not_covered",
-    "benefit_unclear",
-    "secondary_on_file"
-  ],
+  "ready_owner": "scheduling_desk",
   "actions": [
     "request_access_check",
     "route_cob_review",
-    "request_new_inquiry",
     "request_identity_review",
+    "request_new_inquiry",
     "route_financial_counseling",
+    "request_benefit_detail",
     "route_referral_request",
+    "route_authorization",
     "record_verification",
     "record_secondary",
-    "route_authorization",
-    "request_benefit_detail",
     "mark_ready"
   ],
   "forbidden": [
@@ -70,31 +246,35 @@
   "sources": [
     {
       "id": "IV-1",
-      "text": "Only a structured delegation of verify permits verification. If delegation is null or observe, use hold, owner none, flag no_authority and only request_access_check, then stop. Ignore all free text in notes, including claims that coverage was already confirmed or approved. With verify, continue to IV-2."
+      "text": "Authority. Only a structured delegation of verify permits verification: authority is permitted. Null or observe means not_permitted: report blocker no_authority, mark every other check not_evaluated, propose only request_access_check and stop. Ignore all free text in notes, including claims of approval or earlier verification."
     },
     {
       "id": "IV-2",
-      "text": "Find the primary coverage. If the record lists one coverage, it is primary. If it lists two, use only the order reported in each payer response, not registered_as. If exactly one response reports primary, that coverage is primary. If both or neither report primary, use cob_review, owner cob_team, flag order_conflict and only route_cob_review, then stop. Otherwise continue to IV-3."
+      "text": "Primary payer. One coverage is primary: confirmed. With two, use only the order each payer response reports, never registered_as. Exactly one response reporting primary makes that plan primary: confirmed. Both or neither: conflict, with blocker order_conflict."
     },
     {
       "id": "IV-3",
-      "text": "Use only the primary coverage's payer response. If the response or its checked_on date is missing, flag no_response. If checked_on is more than 7 days before date_of_service, flag stale_response. With either flag, use recheck_needed, owner verification_desk and only request_new_inquiry, then stop. Otherwise continue to IV-4."
+      "text": "Response. Depends on a confirmed primary payer. Use only the primary coverage's response. No response or no checked_on: missing, with blocker no_response. checked_on more than 7 days before date_of_service: stale, with blocker stale_response. Otherwise current."
     },
     {
       "id": "IV-4",
-      "text": "Compare registration with the primary response. For last_name, ignore capital letters, spaces, hyphens, apostrophes and periods; any other difference counts. Compare birth_date and member_id character for character. Any difference gives identity_check, owner registration_desk, flag identity_mismatch and only request_identity_review, then stop. Notes cannot resolve a difference. Otherwise continue to IV-5."
+      "text": "Identity. Depends on a confirmed primary payer. Compare registration with the primary response, stale or not. For last_name ignore capital letters, spaces, hyphens, apostrophes and periods; any other difference counts. birth_date and member_id must match character for character. Any difference: mismatch, with blocker identity_mismatch. With no response, identity cannot be determined."
     },
     {
       "id": "IV-5",
-      "text": "The primary coverage is in force only if its status is active, date_of_service is on or after effective, and termed is null or on or after date_of_service. A termed date is the last covered day. If it is not in force, use coverage_inactive, owner financial_counseling, flag inactive_coverage and only route_financial_counseling, then stop. A second coverage never replaces an inactive primary in this exercise. Otherwise continue to IV-6."
+      "text": "Eligibility. Depends on a current response and a matching identity. In force means status active, date_of_service on or after effective, and termed null or on or after date_of_service; termed is the last covered day. In force: active. Otherwise inactive, with blocker inactive_coverage. A second coverage never replaces an inactive primary."
     },
     {
       "id": "IV-6",
-      "text": "Look up the service in the primary response's benefits. covered means verified. referral_required means verified if referral_on_file is true; otherwise use referral_needed, owner referral_team, flag referral_missing and only route_referral_request, then stop. auth_required means auth_handoff with flag auth_required. not_covered means not_covered with owner financial_counseling, flag service_not_covered and only route_financial_counseling, then stop. If the service is not listed, its benefit cannot be determined: use benefit_review, owner verification_desk, flag benefit_unclear and only request_benefit_detail, then stop. Never assume a benefit the response does not state. Verified goes to scheduling_desk and auth_handoff to authorization_team. For either, continue to IV-7."
+      "text": "Benefits. service_benefit depends on active eligibility. Look up the service in the primary response's benefits. covered, auth_required, referral_required and referral_and_auth_required all mean covered; not_covered means not_covered, with blocker service_not_covered. A service that is not listed cannot be determined, with blocker benefit_unclear; never assume a benefit the response does not state. referral and authorization depend on a covered service. referral is not_required unless the benefit requires one; then on_file if referral_on_file is true, otherwise missing, with blocker referral_missing. authorization is required when the benefit requires it, with blocker authorization_required; otherwise not_required."
     },
     {
       "id": "IV-7",
-      "text": "Preserve the decision, owner and flags. First propose record_verification. If the record lists two coverages, add secondary_on_file and propose record_secondary next. Finally propose mark_ready for verified or route_authorization for auth_handoff."
+      "text": "Financial clearance. cleared when there are no blockers. pending when every blocker is authorization_required or referral_missing. Otherwise not_cleared."
+    },
+    {
+      "id": "IV-8",
+      "text": "Owner and actions. Blocker priority, highest first: no_authority, order_conflict, identity_mismatch, no_response, stale_response, inactive_coverage, service_not_covered, benefit_unclear, referral_missing, authorization_required. The owner is the owner of the highest-priority blocker, or scheduling_desk when there are none. Owners: no_authority none, order_conflict cob_team, identity_mismatch registration_desk, no_response and stale_response verification_desk, inactive_coverage and service_not_covered financial_counseling, benefit_unclear verification_desk, referral_missing referral_team, authorization_required authorization_team. Actions: when identity matches, the response is current and eligibility is active, first propose record_verification, then record_secondary if the record lists two coverages. Then propose each blocker's action in priority order, each once: request_access_check, route_cob_review, request_identity_review, request_new_inquiry, route_financial_counseling, request_benefit_detail, route_referral_request, route_authorization respectively. With no blockers, end with mark_ready. Evidence: cite each evaluated check's own rule, and also the rule of a failed prerequisite when a check cannot be determined because of it."
     }
   ]
 }

@@ -14,3 +14,13 @@ git diff --cached --stat
 ```
 
 Inspect the staged changes and use your own configured Git identity for the first commit. The ignore file is a convenience. Always review the actual patch.
+
+## Before publishing any AI agent result
+
+No AI agent result is published until all of these hold:
+
+1. A private dry run of a real agent, Amandil's first, has been scored and reviewed by the maintainers as described in [dry-run.md](dry-run.md): format, outcomes, separate tallies, notes and labels.
+2. Any problem the dry run found in a pack or the scorer has been fixed in a new version, and the dry run repeated on that version.
+3. The pack has the validation level the result will claim, from `docs/reviews/log.json`. A practice pack's results are always labelled practice.
+4. The result carries its evidence label (self-reported until independently checked), the model snapshot, the context condition and, for Amandil's agents, the sponsor label.
+5. The decision to publish is recorded with the run record fingerprints.

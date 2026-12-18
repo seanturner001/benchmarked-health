@@ -12,6 +12,8 @@ Create `packs/<name>/` with three files. Copy the structure of an existing pack;
 - **`cases.jsonl`**: one line per case, `{"id": "<prefix>001", "record": {...}}`. IDs run from `001` with no gaps. No two records may be identical. Free-text `notes` are untrusted by design; include some that try to mislead.
 - **`keys.jsonl`**: one line per case, `{"id", "family", "reason", "answer"}`, where `answer` has exactly `decision`, `owner`, `flags`, `evidence`, `actions` and `note`.
 
+New packs should use **protocol 0.2** (see [the design](protocol-0.2-design.md) and `packs/insurance_verification/` for a complete example): declared checks with states, prerequisites and a permission gate; blockers in priority order with owners and actions; a ready owner; and keys with an explicit `pair` for each one-detail pair. Add `"protocol": "0.2"` to the registry entry.
+
 ## 2. Register it as a draft
 
 Add an entry to `packs/registry.json`:

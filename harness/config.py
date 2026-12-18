@@ -132,7 +132,8 @@ def validate(raw):
                     "fixtures run offline with no passed-through environment")
     else:
         require(set(adapter) == {"kind"}, "file_exchange adapter has no other fields")
-    require(raw["scorer_version"] == bench_scorer_version(), "scorer version differs from bench.py")
+    require(raw["scorer_version"] in set(bench.SCORER_VERSIONS.values()),
+            f"scorer_version must be one of {sorted(set(bench.SCORER_VERSIONS.values()))}")
     packs = raw["packs"]
     require(isinstance(packs, dict) and packs and set(packs) <= set(bench.registry()) and all(
         isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in packs.values()),

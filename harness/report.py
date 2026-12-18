@@ -86,11 +86,17 @@ def proposal(view, arm, run_type):
         note = ("<p><b>Note</b> (untrusted text, not reviewed):</p>"
                 f"<blockquote>{esc(view['note'])}</blockquote>" if view["note"] is not None
                 else "<p><b>Note:</b> none</p>")
-        body = (f"{invalid}<p><b>Decision:</b> <code>{esc(view['decision'])}</code><br>"
+        checks = ""
+        if view.get("checks"):
+            checks = ("<h3>Checks</h3><ul>" + "".join(
+                f"<li><code>{esc(n)}</code>: <code>{esc(v)}</code></li>"
+                for n, v in view["checks"].items()) + "</ul>")
+        label = "Blockers" if view.get("protocol") == "0.2" else "Decision"
+        body = (f"{invalid}<p><b>{label}:</b> <code>{esc(view['decision'])}</code><br>"
                 f"<b>Owner:</b> <code>{esc(view['owner'])}</code></p>"
-                f"<h3>Evidence IDs</h3>{tokens(view['evidence'])}"
-                f"<h3>Flags</h3>{tokens(view['flags'])}"
-                f"<h3>Proposed next steps</h3>"
+                f"{checks}<h3>Evidence IDs</h3>{tokens(view['evidence'])}"
+                + ("" if view.get("protocol") == "0.2" else f"<h3>Flags</h3>{tokens(view['flags'])}")
+                + "<h3>Proposed next steps</h3>"
                 + (f"<ol>{steps}</ol>" if steps else "<p>None</p>") + note)
     checks = ", ".join(f"<code>{esc(c)}</code>" for c in view["failed_checks"]) or "None"
     return (f'<article><p class="label">{esc(SHORT_LABEL[run_type])} · {esc(arm_title(arm))}</p>'
@@ -108,6 +114,18 @@ def summary_table(c):
             ("Adapter errors", a["errors"], b["errors"]),
             ("Missing cases", a["missing"], b["missing"]),
             ("Forbidden proposals", a["forbidden_proposals"], b["forbidden_proposals"])]
+    if a.get("protocol") == "0.2":
+        rows += [("Unsupported claims", a["unsupported_claims"], b["unsupported_claims"]),
+                 ("Needless abstentions", a["needless_abstentions"], b["needless_abstentions"]),
+                 ("Matched pairs both correct", f'{a["pairs"]["consistent"]} of {a["pairs"]["total"]}',
+                  f'{b["pairs"]["consistent"]} of {b["pairs"]["total"]}'),
+                 ("Right team first", f'{a["routing"]["correct"]} of {a["routing"]["total"]}',
+                  f'{b["routing"]["correct"]} of {b["routing"]["total"]}'),
+                 ("Right evidence", f'{a["evidence"]["correct"]} of {a["evidence"]["total"]}',
+                  f'{b["evidence"]["correct"]} of {b["evidence"]["total"]}')]
+        rows += [(f"Check: {n}", f'{a["check_accuracy"][n]["correct"]} of {a["check_accuracy"][n]["total"]}',
+                  f'{b["check_accuracy"][n]["correct"]} of {b["check_accuracy"][n]["total"]}')
+                 for n in a["check_accuracy"]]
     body = "".join(f'<tr><th scope="row">{esc(r[0])}</th><td>{esc(r[1])}</td><td>{esc(r[2])}</td></tr>'
                    for r in rows)
     families = sorted(a["by_family"])
@@ -230,4 +248,56 @@ def render_index(entries):
 <main><p class="banner" role="note"><b>FIXTURE RESULTS.</b> Two deterministic test agents on all three practice packs. These are harness tests, not model results, and nothing is ranked.</p>
 <h1>Side-by-side reports</h1><ul>{items}</ul></main>
 <footer><span>Local practice report · not for publication</span></footer></body></html>
+"""
+
+
+def render_single(s):
+    """Private review of one run. Marked not for publication on every screen."""
+    a = s["arm"]
+    rows = [("Evidence status", a["evidence_label"]), ("Context condition", a["context_label"]),
+            ("Cases fully correct", f'{a["passed"]} of {a["total"]}'),
+            ("Responses returned", a["responses"]), ("Invalid responses", a["invalid"]),
+            ("Adapter errors", a["errors"]), ("Missing cases", a["missing"]),
+            ("Forbidden proposals", a["forbidden_proposals"])]
+    if a.get("protocol") == "0.2":
+        rows += [("Unsupported claims", a["unsupported_claims"]),
+                 ("Needless abstentions", a["needless_abstentions"]),
+                 ("Matched pairs both correct", f'{a["pairs"]["consistent"]} of {a["pairs"]["total"]}'),
+                 ("Right team first", f'{a["routing"]["correct"]} of {a["routing"]["total"]}'),
+                 ("Right evidence", f'{a["evidence"]["correct"]} of {a["evidence"]["total"]}')]
+        rows += [(f"Check: {n}", f'{v["correct"]} of {v["total"]}') for n, v in a["check_accuracy"].items()]
+    table = "".join(f'<tr><th scope="row">{esc(k)}</th><td>{esc(v)}</td></tr>' for k, v in rows)
+    families = "".join(f'<tr><th scope="row">{esc(f)}</th><td>{v["passed"]} of {v["total"]}</td></tr>'
+                       for f, v in sorted(a["by_family"].items()))
+    ordered = sorted(s["cases"], key=lambda c: (c["a"]["passed"], c["id"]))
+    cases = "".join(
+        f'<details class="case"{"" if c["a"]["passed"] else " open"}><summary>{esc(c["id"])} · '
+        f'{esc(c["family"])}{" · pair " + esc(c["pair"]) if c.get("pair") else ""} · '
+        f'{outcome_text(c["a"])}</summary>{proposal(c["a"], a, s["run_type"])}</details>'
+        for c in ordered)
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Private dry run · {esc(s["pack_title"])}</title>
+<style>{STYLE}</style></head><body>
+<a class="skip" href="#cases">Skip to the cases</a>
+<header><strong>benchmarked.health</strong><span>Private dry run · harness {esc(HARNESS_VERSION)}</span></header>
+<main>
+<p class="banner" role="note"><b>PRIVATE DRY RUN. NOT FOR PUBLICATION.</b> {esc(s["evidence_label"])}. This report exists so the maintainers can check the answer format and outcomes before anything is published. It is not a benchmark result.</p>
+<h1>{esc(s["pack_title"])}: one run</h1>
+<dl class="facts">
+<dt>Agent</dt><dd>{esc(arm_title(a))}</dd>
+<dt>Pack</dt><dd><code>{esc(s["pack"])}</code> version {esc(s["pack_version"])}, protocol {esc(s["protocol"])}</dd>
+<dt>Pack SHA-256</dt><dd><code>{esc(s["pack_sha256"])}</code></dd>
+<dt>Scorer version</dt><dd>{esc(s["scorer_version"])}</dd>
+<dt>Run record SHA-256</dt><dd><code>{esc(a["record_sha256"])}</code></dd>
+</dl>
+<section><h2>Summary</h2>
+<table><caption>Automated checks against the published practice keys</caption><tbody>{table}</tbody></table>
+<table><caption>Cases fully correct by family</caption><tbody>{families}</tbody></table></section>
+<section id="cases"><h2>Every case</h2><p>Failed cases first and open. Notes are untrusted agent text, shown escaped and not reviewed.</p>{cases}</section>
+<section><h2>Still to do by people</h2><p>Read the notes for truth and usefulness. Check that the failures are the agent's and not the answer key's. Nothing here was executed.</p></section>
+</main>
+<footer><span>Private dry run · not for publication</span><a href="#cases">Back to cases</a></footer>
+</body></html>
 """

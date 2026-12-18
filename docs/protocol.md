@@ -21,7 +21,7 @@
 
 ## Next version
 
-A proposal for protocol 0.2 (checklist answers, every problem in priority order, "cannot determine" as a correct answer, closed-book, open-book and context-retrieval tracks, separate metrics) is in [protocol-0.2-design.md](protocol-0.2-design.md). It is not implemented and does not change the 0.1.0 packs.
+A proposal for protocol 0.2 (checklist answers, every problem in priority order, "cannot determine" as a correct answer, closed-book, open-book and context-retrieval tracks, separate metrics) is in [protocol-0.2-design.md](protocol-0.2-design.md). Phase 1 is implemented: the scorer chooses 0.1.0 or 0.2.0 rules by each pack's registered protocol, and the 0.1.0 packs are unchanged.
 
 ## From practice to credible comparison
 

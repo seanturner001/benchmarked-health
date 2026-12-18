@@ -6,6 +6,7 @@
   verify   re-check a stored run record against the current pack and frozen scorer
   replay   re-execute a stored run with its fixed configuration and compare responses
   compare  write side-by-side JSON and HTML for two verified runs on the same inputs
+  review   write a private, not-for-publication report of one verified run
   demo     run both fixture agents on all three packs and write the comparison reports
 
 Scores always come from bench.score. Nothing here contacts a network or ranks agents.
@@ -16,7 +17,7 @@ from pathlib import Path
 
 import bench
 from harness import report, runner
-from harness.compare import ComparisonBlocked, compare
+from harness.compare import ComparisonBlocked, compare, single
 from harness.config import load_config
 
 ROOT = Path(__file__).resolve().parent
@@ -88,6 +89,9 @@ def main(argv=None):
     p.add_argument("b", type=Path)
     p.add_argument("--json", required=True, type=Path)
     p.add_argument("--html", required=True, type=Path)
+    p = sub.add_parser("review")
+    p.add_argument("run", type=Path)
+    p.add_argument("--html", required=True, type=Path)
     p = sub.add_parser("demo")
     p.add_argument("--out", type=Path, default=ROOT / "runs" / "demo")
     p.add_argument("--nonce", default="demo", help="handle nonce; fixed so output is stable")
@@ -117,6 +121,11 @@ def main(argv=None):
                                       args.json, args.html)
             print(f'{len(result["corrections"])} corrections, {len(result["new_errors"])} '
                   f'new errors; wrote {args.html}')
+        elif args.command == "review":
+            record = runner.load_run(args.run)
+            Path(args.html).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.html).write_text(report.render_single(single(record)), encoding="utf-8")
+            print(summary(record) + f"; wrote {args.html} (private, not for publication)")
         else:
             demo(args.out, args.nonce)
     except ComparisonBlocked as exc:

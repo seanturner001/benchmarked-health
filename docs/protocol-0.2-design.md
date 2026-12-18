@@ -1,6 +1,6 @@
 # Protocol 0.2: design proposal
 
-Status: **proposal, not implemented.** Nothing here changes the published 0.1.0 packs, their answers or their scoring. Decisions needed from the maintainers are listed at the end.
+Status: **phase 1 implemented** (scorer 0.2.0, pack format and loader checks, insurance verification converted as a draft). Phases 2 to 4 are not implemented. The seven decisions in section 10 were accepted as recommended on 2026-12-18. Nothing here changes the published 0.1.0 packs, their answers or their scoring. Decisions needed from the maintainers are listed at the end.
 
 ## In plain terms
 

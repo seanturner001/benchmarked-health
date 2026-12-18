@@ -1,6 +1,20 @@
-# Review sheet: insurance verification (draft 0.1.0-draft.2)
+# Review sheet: insurance verification (draft 0.2.0-draft.1, protocol 0.2)
 
 Status: **draft, validation level 1 (mechanically validated). Not reviewed by domain professionals.** Nothing from this pack is scored on the site or shown as a result. It must be reviewed by people who do insurance verification before it is frozen (see [authoring](../authoring.md)).
+
+## Changes in 0.2.0-draft.1
+
+The pack now uses protocol 0.2 (see [the design](../protocol-0.2-design.md)) and must be reviewed again; earlier reviews applied to 0.1 drafts.
+
+- Answers are checklists: authority, primary payer, response, identity, eligibility, service benefit, referral, authorization and financial clearance, each with a state or `cannot_determine`.
+- Every problem is reported, in the priority order of rule IV-8. The owner is the owner of the highest-priority problem.
+- A check whose prerequisite fails is `cannot_determine`. Without permission (IV-1) every other check is `not_evaluated`.
+- Eligibility now depends on a matching identity as well as a current response, so a payer answer about a possibly different person is not used.
+- A sixth group, `combined_problems`, has cases with two problems at once. The pack has 30 cases and 12 declared one-detail pairs.
+- New rule IV-7 for financial clearance: cleared with no problems; pending when only a referral or authorization is outstanding; otherwise not cleared.
+- A constant answer scores at most 4 of 30.
+
+Questions specific to this version: is the priority order in IV-8 the right one, is "pending" the right clearance when only a referral or authorization is outstanding, and should eligibility wait for identity as it now does?
 
 ## What the pack asks
 

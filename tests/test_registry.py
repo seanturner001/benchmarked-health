@@ -78,7 +78,7 @@ class RegistryTests(unittest.TestCase):
         entry = bench.registry()["insurance_verification"]
         self.assertEqual(entry["status"], "draft")
         spec, cases, keys, _ = bench.load("insurance_verification")
-        self.assertEqual(len(cases), 25)
+        self.assertEqual((len(cases), entry.get("protocol")), (30, "0.2"))
         self.assertNotIn("insurance_verification", bench.PACKS)
         routes = [{k: v for k, v in keys[i]["answer"].items() if k != "note"} for i in keys]
         most = max(routes.count(r) for r in routes)

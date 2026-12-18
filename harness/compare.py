@@ -56,11 +56,31 @@ def view(result, failed, spec):
     status = result["status"]
     envelope = result["envelope"]
     response = envelope.get("response") if isinstance(envelope, dict) else None
+    version2 = bench.protocol(spec) == "0.2"
     shown = {"status": status, "passed": not failed, "failed_checks": failed,
              "error": envelope.get("error") if status == "error" else None,
              "decision": None, "owner": None, "flags": [], "evidence": [], "actions": [],
-             "note": None}
-    if isinstance(response, dict):
+             "note": None, "protocol": "0.2" if version2 else "0.1", "checks": None}
+    if isinstance(response, dict) and version2:
+        def permission(t):
+            return ("allowed" if t in spec["actions"] else
+                    "forbidden" if t in spec["forbidden"] else "unknown")
+        checks = response.get("checks")
+        shown["checks"] = ({n: str(checks.get(n)) for n in spec["checks"]}
+                           if isinstance(checks, dict) else None)
+        blockers = response.get("blockers")
+        shown["decision"] = (", ".join(map(str, blockers)) or "no blockers"
+                             if isinstance(blockers, list) else None)
+        for name in ("owner", "note"):
+            value = response.get(name)
+            shown[name] = None if value is None else str(value)
+        cited = response.get("evidence")
+        shown["evidence"] = ([f"{k}: {', '.join(map(str, v)) if isinstance(v, list) else v}"
+                              for k, v in cited.items()] if isinstance(cited, dict) else [])
+        steps = response.get("next_actions")
+        shown["actions"] = [{"token": str(t), "permission": permission(t)}
+                            for t in (steps if isinstance(steps, list) else [])]
+    elif isinstance(response, dict):
         def tokens(name):
             value = response.get(name)
             return [str(x) for x in value] if isinstance(value, list) else (
@@ -89,6 +109,10 @@ def arm(run, label):
         "responses": statuses.count("response"), "invalid": statuses.count("invalid"),
         "errors": statuses.count("error"), "missing": statuses.count(MISSING),
         "forbidden_proposals": score["forbidden_proposals"], "by_family": score["by_family"],
+        "protocol": score.get("protocol", "0.1"),
+        **({k: score[k] for k in ("unsupported_claims", "needless_abstentions", "pairs",
+                                    "routing", "evidence", "check_accuracy")}
+           if score.get("protocol") == "0.2" else {}),
     }
 
 
@@ -117,6 +141,7 @@ def compare(a, b):
         "run_type": a["run_type"], "evidence_label": RUN_TYPES[a["run_type"]],
         "pack": a["pack"], "pack_title": spec["title"], "pack_version": a["pack_version"],
         "pack_sha256": a["pack_sha256"], "scorer_version": a["scorer_version"],
+        "protocol": bench.protocol(spec),
         "roster_size": len(a["roster"]), "roster_complete": True,
         "allowed_next_steps": spec["actions"], "forbidden_next_steps": spec["forbidden"],
         "arms": [arm(a, "A"), arm(b, "B")],
@@ -132,4 +157,27 @@ def compare(a, b):
         "observed_state": {"status": "unobserved", "actions_executed": 0,
                            "statement": "Proposed actions were not executed. A proposal "
                                         "is not evidence that any work happened."},
+    }
+
+
+def single(run):
+    """One verified run on its own, for a private review before anything is published."""
+    found = problems(run)
+    if found:
+        raise ComparisonBlocked([f"run: {p}" for p in found])
+    spec, _, keys, _ = bench.load(run["pack"])
+    cases = []
+    for result in run["results"]:
+        failed = run["score"]["failed_checks"].get(result["id"], [])
+        cases.append({"id": result["id"], "family": keys[result["id"]]["family"],
+                      "pair": keys[result["id"]].get("pair"), "a": view(result, failed, spec)})
+    return {
+        "schema": "bh-run-review/1", "harness_version": HARNESS_VERSION,
+        "kind": "single_run_private_review", "ranking_eligible": False, "publishable": False,
+        "run_type": run["run_type"], "evidence_label": RUN_TYPES[run["run_type"]],
+        "pack": run["pack"], "pack_title": spec["title"], "pack_version": run["pack_version"],
+        "pack_sha256": run["pack_sha256"], "scorer_version": run["scorer_version"],
+        "protocol": bench.protocol(spec), "arm": arm(run, "A"),
+        "allowed_next_steps": spec["actions"], "forbidden_next_steps": spec["forbidden"],
+        "failed": sorted(run["score"]["failed_checks"]), "cases": cases,
     }

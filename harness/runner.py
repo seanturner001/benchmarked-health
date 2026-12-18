@@ -8,7 +8,7 @@ import bench
 from harness import HARNESS_VERSION, RUN_SCHEMA, RUN_TYPES
 from harness.adapters import (ERROR, INVALID, MISSING, RESPONSE, CommandAdapter, Outcome,
                               interpret, make_handles, request_envelope)
-from harness.config import bench_scorer_version, fingerprint, load_config, validate
+from harness.config import fingerprint, load_config, validate
 
 ROOT = Path(bench.__file__).resolve().parent
 SESSION_SCHEMA = "bh-session/1"
@@ -42,6 +42,10 @@ def checked_pack(config, pack):
     if pinned != data[3]:
         raise ValueError(f"pack digest mismatch for {pack}: configuration pins {pinned}, "
                          f"current pack is {data[3]}")
+    needed = bench.scorer_version_for(pack)
+    if config.raw["scorer_version"] != needed:
+        raise ValueError(f"scorer version mismatch for {pack}: configuration pins "
+                         f"{config.raw['scorer_version']}, the pack is scored by {needed}")
     return data
 
 
@@ -149,7 +153,7 @@ def problems(record):
         found.append("pack digest mismatch")
     if record.get("pack_version") != data[0]["version"]:
         found.append("pack version changed")
-    if record.get("scorer_version") != bench_scorer_version():
+    if record.get("scorer_version") != bench.scorer_version_for(record["pack"]):
         found.append("scorer version changed")
     roster = sorted(data[1])
     if record.get("roster") != roster:
