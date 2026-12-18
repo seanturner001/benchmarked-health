@@ -160,6 +160,11 @@ class SiteTests(unittest.TestCase):
             for path in ("index.html", "results.html", "our-rules.html"):
                 self.assertNotIn(data[3], self.pages[path])
         self.assertIn('id="reproduce"', method)
+        repro = method[method.index('id="reproduce"'):method.index('id="definitions"')]
+        for step in ("python3 --version", "cd ~/Downloads/benchmarked-health",
+                     "python3 evaluate.py demo", "can't open file"):
+            self.assertIn(step, repro)
+        self.assertLess(repro.index("cd ~/"), repro.index("python3 evaluate.py demo"))
         self.assertIn('id="definitions"', method)
 
 

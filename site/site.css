@@ -228,3 +228,13 @@ pre.cmd { font: 400 14px/1.5 var(--mono); background: var(--wash); border-left: 
 .prints dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 680px) { .allow, .prints { grid-template-columns: 1fr; } }
 .workflows li p:last-child { margin-bottom: 0; }
+
+.steps { list-style: none; counter-reset: st; margin: 0 0 16px; padding: 0; }
+.steps > li { counter-increment: st; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); padding: 12px 0; border-top: 1px solid var(--rule-faint); }
+.steps > li::before { content: counter(st) "."; font: 400 14px/1.75 var(--mono); color: var(--signal); }
+.steps pre.cmd { margin: 10px 0 2px; }
+.prints { grid-template-columns: 12rem minmax(0, 1fr); }
+.prints dd.mono { font-size: 11.5px; letter-spacing: -.01em; }
+.prints { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.prints dt { margin-top: 10px; }
+.prints dd.mono { font-size: 12.5px; letter-spacing: 0; }
