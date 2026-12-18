@@ -120,4 +120,6 @@ Site prototype (later change): `site/build.py`, `site/site.css`, `site/README.md
 
 Pack registry (later change): `packs/registry.json`, registry and contrast checks in `bench.py` (frozen digests and CLI output unchanged), `docs/authoring.md`, `tests/test_registry.py`, `tests/fixtures/packs/`.
 
+Deployed agent packages: `docs/deployed-agents.md` (pinning, converter and extractor, repetitions, untestable checks).
+
 Unchanged in the first change: `bench.py`, `make_preview.py`, `index.html`, `packs/`, `docs/protocol.md`, `tests/test_bench.py`, `tests/test_release.py`.

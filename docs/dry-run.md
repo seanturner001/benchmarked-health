@@ -68,6 +68,8 @@ python3 evaluate.py review runs/dryrun/insurance_verification/run.json \
 
 `review` writes a single-run report marked **private dry run, not for publication** on every screen.
 
+An agent that arrives as a deployable package (for example a batch work-file agent for a cloud agent runtime) needs a pinned deployment and two small translators; see [deployed-agents.md](deployed-agents.md).
+
 ## Packs that are never published
 
 A pack used only to test the process, or kept private for any other reason, lives in `private/packs/` with its own `registry.json`. Git ignores `private/`, so it never enters a commit or a release. Point every command at it with `BH_PACKS_DIR`:
