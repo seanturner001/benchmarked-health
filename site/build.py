@@ -32,7 +32,7 @@ DISPLAY = {
 }
 WORKFLOW = {
     "denials": "Denied claims",
-    "prior_auth": "Prior authorization",
+    "prior_auth": "Prior authorization intake",
     "hr1_medicaid": "Medicaid renewals",
 }
 WORKFLOW_TEXT = {
@@ -540,9 +540,13 @@ def balance(catalog):
         cases = (f'Practice cases are not yet balanced: the {behind} side needs {n} more set'
                  f'{"s" if n != 1 else ""} of cases before the two sides are even.')
         drafts = (providers if gap > 0 else plans)["drafts"]
-        if drafts:
+        if len(drafts) == 1:
             cases += (f' A draft set for {esc(drafts[0].lower())} is written and waiting for '
                       f'review by people who do that work.')
+        elif drafts:
+            listed = ", ".join(d.lower() for d in drafts[:-1]) + f" and {drafts[-1].lower()}"
+            cases += (f' Draft sets for {esc(listed)} are written and waiting for review by people '
+                      f'who do that work.')
     return f'<p>We aim for equal coverage of health system and health plan work. {scope} {cases}</p>'
 
 

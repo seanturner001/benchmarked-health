@@ -22,6 +22,12 @@
           "pack": "insurance_verification"
         },
         {
+          "name": "Prior authorization requests",
+          "status": "draft",
+          "pack": "provider_prior_auth",
+          "summary": "Find out whether the payer requires authorization, assemble the documents it names and prepare the request for a person to send."
+        },
+        {
           "name": "Financial clearance",
           "status": "proposed",
           "summary": "Identify estimates, deposits or financial assistance needed before care."
@@ -61,7 +67,7 @@
       "summary": "Reviewing requests for care against plan rules, on time.",
       "workflows": [
         {
-          "name": "Prior authorization",
+          "name": "Prior authorization intake",
           "status": "practice",
           "pack": "prior_auth"
         },

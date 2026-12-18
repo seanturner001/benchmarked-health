@@ -19,6 +19,10 @@
     "insurance_verification": {
       "prefix": "v", "version": "0.2.0-draft.1", "status": "draft", "protocol": "0.2",
       "cases": 30, "families": 6, "family_size": 5
+    },
+    "provider_prior_auth": {
+      "prefix": "r", "version": "0.2.0-draft.1", "status": "draft", "protocol": "0.2",
+      "cases": 30, "families": 6, "family_size": 5
     }
   }
 }

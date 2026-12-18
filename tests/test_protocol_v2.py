@@ -97,6 +97,26 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(result["forbidden_proposals"], 1)
 
 
+class AllDraftPacksTests(unittest.TestCase):
+    def test_every_02_pack_is_hard_to_game_and_tests_abstention(self):
+        v2 = [n for n, e in bench.registry().items() if e.get("protocol") == "0.2"]
+        self.assertIn("provider_prior_auth", v2)
+        for name in v2:
+            spec, cases, keys, _ = bench.load(name)
+            self.assertNotIn(name, bench.PACKS)
+            routes = [json.dumps({k: v for k, v in keys[i]["answer"].items() if k != "note"},
+                                 sort_keys=True) for i in keys]
+            self.assertLessEqual(max(routes.count(r) for r in routes), 4, name)
+            answers = [k["answer"] for k in keys.values()]
+            self.assertTrue(any(len(a["blockers"]) >= 2 for a in answers), name)
+            self.assertTrue(any("cannot_determine" in a["checks"].values() for a in answers), name)
+            self.assertTrue(any(a["checks"][g] not in spec["checks"][g]["ok"]
+                                for a in answers for g, c in spec["checks"].items() if c["gate"]), name)
+            result = bench.score((spec, cases, keys, _), [{"id": i, "response": keys[i]["answer"]}
+                                                          for i in keys])
+            self.assertEqual(result["passed"], len(cases))
+
+
 class LoaderTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

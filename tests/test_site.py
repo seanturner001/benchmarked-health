@@ -130,11 +130,16 @@ class SiteTests(unittest.TestCase):
                     self.assertIn(f'<li class="proposed"><div class="item"><b>{w["name"]}</b>'
                                   f'<span class="lvl planned">Proposed</span>', html)
         plans, providers = (site.side_counts(catalog, s) for s in ("plans", "providers"))
-        self.assertEqual(plans["work"], providers["work"])
+        if plans["work"] == providers["work"]:
+            self.assertIn("Each side has", html)
+        else:
+            self.assertIn(f'{providers["work"]} kinds of health system work and {plans["work"]} of '
+                          f'health plan work', html)
         self.assertIn(f'<b>{plans["live"]}</b> of <b>{plans["work"]}</b>', html)
         self.assertIn(f'<b>{providers["live"]}</b> of <b>{providers["work"]}</b>', html)
         self.assertIn("health system side needs 1 more set of cases", html)
-        self.assertIn("A draft set for insurance verification is written", html)
+        self.assertIn("Draft sets for insurance verification and prior authorization requests are "
+                      "written", html)
         proposed = [w["name"] for a in catalog["areas"] for w in a["workflows"]
                     if w["status"] != "practice"]
         for path in ("results.html", "index.html"):
