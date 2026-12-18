@@ -2,13 +2,16 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from collections import Counter
 from itertools import combinations
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent / "packs"
+# Packs live in ./packs. BH_PACKS_DIR points every tool at another pack folder with its own
+# registry, for packs that are never published (for example private/packs, which Git ignores).
+ROOT = Path(os.environ.get("BH_PACKS_DIR") or Path(__file__).resolve().parent / "packs").resolve()
 SCORER_VERSION = "0.1.0"
 SCORER_VERSIONS = {"0.1": "0.1.0", "0.2": "0.2.0"}
 STATUSES = ("frozen", "draft")

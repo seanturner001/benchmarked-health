@@ -100,7 +100,7 @@ class ScoringTests(unittest.TestCase):
 class AllDraftPacksTests(unittest.TestCase):
     def test_every_02_pack_is_hard_to_game_and_tests_abstention(self):
         v2 = [n for n, e in bench.registry().items() if e.get("protocol") == "0.2"]
-        self.assertIn("provider_prior_auth", v2)
+        self.assertIn("insurance_verification", v2)
         for name in v2:
             spec, cases, keys, _ = bench.load(name)
             self.assertNotIn(name, bench.PACKS)

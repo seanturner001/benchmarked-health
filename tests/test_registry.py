@@ -84,6 +84,16 @@ class RegistryTests(unittest.TestCase):
         most = max(routes.count(r) for r in routes)
         self.assertLessEqual(most, 4, "a constant answer would score too well")
 
+    def test_private_pack_folder_setting(self):
+        import os
+        env = dict(os.environ, BH_PACKS_DIR=str(TOY))
+        output = subprocess.check_output([sys.executable, str(ROOT / "bench.py"), "check"], text=True,
+                                         env=env)
+        self.assertEqual([json.loads(line)["pack"] for line in output.splitlines()], ["toy_mail"])
+        public = subprocess.check_output([sys.executable, str(ROOT / "bench.py"), "check"], text=True,
+                                         env={k: v for k, v in os.environ.items() if k != "BH_PACKS_DIR"})
+        self.assertNotIn("toy_mail", public)
+
     def test_draft_pack_of_another_shape_loads_and_scores(self):
         data = bench.load("toy_mail", TOY)
         spec, cases, keys, _ = data

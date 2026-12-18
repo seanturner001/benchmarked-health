@@ -14,6 +14,8 @@ Create `packs/<name>/` with three files. Copy the structure of an existing pack;
 
 New packs should use **protocol 0.2** (see [the design](protocol-0.2-design.md) and `packs/insurance_verification/` for a complete example): declared checks with states, prerequisites and a permission gate; blockers in priority order with owners and actions; a ready owner; and keys with an explicit `pair` for each one-detail pair. Add `"protocol": "0.2"` to the registry entry.
 
+A pack that will never be published (for example a process test) goes in `private/packs/` with its own `registry.json` instead, and is used with `BH_PACKS_DIR=private/packs`. See [the dry run guide](dry-run.md).
+
 ## 2. Register it as a draft
 
 Add an entry to `packs/registry.json`:

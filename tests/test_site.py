@@ -138,8 +138,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn(f'<b>{plans["live"]}</b> of <b>{plans["work"]}</b>', html)
         self.assertIn(f'<b>{providers["live"]}</b> of <b>{providers["work"]}</b>', html)
         self.assertIn("health system side needs 1 more set of cases", html)
-        self.assertIn("Draft sets for insurance verification and prior authorization requests are "
-                      "written", html)
+        self.assertIn("A draft set for insurance verification is written", html)
         proposed = [w["name"] for a in catalog["areas"] for w in a["workflows"]
                     if w["status"] != "practice"]
         for path in ("results.html", "index.html"):

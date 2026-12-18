@@ -68,6 +68,17 @@ python3 evaluate.py review runs/dryrun/insurance_verification/run.json \
 
 `review` writes a single-run report marked **private dry run, not for publication** on every screen.
 
+## Packs that are never published
+
+A pack used only to test the process, or kept private for any other reason, lives in `private/packs/` with its own `registry.json`. Git ignores `private/`, so it never enters a commit or a release. Point every command at it with `BH_PACKS_DIR`:
+
+```sh
+BH_PACKS_DIR=private/packs python3 bench.py check
+BH_PACKS_DIR=private/packs python3 evaluate.py export --pack provider_prior_auth --dir runs/dryrun/provider_prior_auth
+```
+
+Use the same setting for `ingest`, `verify` and `review`. Private packs never appear on the site.
+
 ## What to check in the review
 
 - **Format.** No invalid envelopes, no unknown labels, no missing cases. Any error codes are understood.
