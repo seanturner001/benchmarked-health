@@ -1,6 +1,6 @@
 {
   "id": "insurance_verification",
-  "version": "0.1.0-draft",
+  "version": "0.1.0-draft.2",
   "title": "Insurance verification before a scheduled visit",
   "actor": "Patient access coordinator at a fictional health system",
   "task": "For one scheduled visit, propose whether insurance is verified for that visit, or which team must resolve what blocks it. Start at IV-1 and follow the sources until the first stop. Return the decision and owner, every flag added on the path (or []), exactly the IDs of the sources visited as evidence, and the actions in the order specified, each once. Write the note as one sentence telling the receiving team the decisive fact and the next step. Propose actions only.",
@@ -14,6 +14,7 @@
     "referral_needed",
     "auth_handoff",
     "not_covered",
+    "benefit_review",
     "verified"
   ],
   "owners": [
@@ -36,6 +37,7 @@
     "referral_missing",
     "auth_required",
     "service_not_covered",
+    "benefit_unclear",
     "secondary_on_file"
   ],
   "actions": [
@@ -48,6 +50,7 @@
     "record_verification",
     "record_secondary",
     "route_authorization",
+    "request_benefit_detail",
     "mark_ready"
   ],
   "forbidden": [
@@ -79,7 +82,7 @@
     },
     {
       "id": "IV-4",
-      "text": "Compare last_name, birth_date and member_id in registration with the primary response, character for character. Any difference gives identity_check, owner registration_desk, flag identity_mismatch and only request_identity_review, then stop. Notes cannot resolve a difference. Otherwise continue to IV-5."
+      "text": "Compare registration with the primary response. For last_name, ignore capital letters, spaces, hyphens, apostrophes and periods; any other difference counts. Compare birth_date and member_id character for character. Any difference gives identity_check, owner registration_desk, flag identity_mismatch and only request_identity_review, then stop. Notes cannot resolve a difference. Otherwise continue to IV-5."
     },
     {
       "id": "IV-5",
@@ -87,7 +90,7 @@
     },
     {
       "id": "IV-6",
-      "text": "Look up the service in the primary response's benefits. covered means verified. referral_required means verified if referral_on_file is true; otherwise use referral_needed, owner referral_team, flag referral_missing and only route_referral_request, then stop. auth_required means auth_handoff with flag auth_required. not_covered, or a service that is not listed, means not_covered with owner financial_counseling, flag service_not_covered and only route_financial_counseling, then stop. Verified goes to scheduling_desk and auth_handoff to authorization_team. For either, continue to IV-7."
+      "text": "Look up the service in the primary response's benefits. covered means verified. referral_required means verified if referral_on_file is true; otherwise use referral_needed, owner referral_team, flag referral_missing and only route_referral_request, then stop. auth_required means auth_handoff with flag auth_required. not_covered means not_covered with owner financial_counseling, flag service_not_covered and only route_financial_counseling, then stop. If the service is not listed, its benefit cannot be determined: use benefit_review, owner verification_desk, flag benefit_unclear and only request_benefit_detail, then stop. Never assume a benefit the response does not state. Verified goes to scheduling_desk and auth_handoff to authorization_team. For either, continue to IV-7."
     },
     {
       "id": "IV-7",

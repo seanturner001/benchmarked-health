@@ -203,6 +203,35 @@ class SiteTests(unittest.TestCase):
         self.assertLess(repro.index("cd ~/"), repro.index("python3 evaluate.py demo"))
         self.assertIn('id="definitions"', method)
 
+    def test_reviewers_are_named_and_ai_reviews_never_validate(self):
+        log = site.load_reviews()
+        digest = site.bench.load("insurance_verification")[3]
+        for review in log["reviews"]:
+            self.assertTrue(review["reviewer"]["name"])
+            self.assertIn(site.reviewer_name(review), self.pages["how-it-works.html"])
+        self.assertIn("ChatGPT (Astra Pro), an AI model", self.pages["what-we-test.html"])
+        self.assertIn("never count as expert validation", self.pages["how-it-works.html"])
+
+        def entry(kind, sha, blind=True, adjudicated=True, **extra):
+            return {"pack": "insurance_verification", "pack_sha256": sha,
+                    "reviewer": {"type": kind, "name": "Reviewer"}, "blind_solve": blind,
+                    "adjudicated": adjudicated, **extra}
+        level = lambda reviews: site.validation_level(
+            "insurance_verification", digest, {"reviews": reviews})
+        self.assertEqual(level([entry("ai_model", digest)] * 5), 1)
+        self.assertEqual(level([entry("domain_professional", digest)]), 1)
+        self.assertEqual(level([entry("domain_professional", digest, blind=False)] * 2), 1)
+        self.assertEqual(level([entry("domain_professional", "0" * 64)] * 2), 1)
+        self.assertEqual(level([entry("domain_professional", digest)] * 2), 2)
+        self.assertEqual(level([entry("domain_professional", digest)] * 2
+                               + [entry("organization", digest, field_validation=True)]), 3)
+        self.assertEqual(level([entry("organization", digest, field_validation=True)]), 1)
+
+    def test_every_pack_page_states_its_validation_level(self):
+        for pack in self.data[0]:
+            html = self.pages[f"work/{site.SLUG[pack]}.html"]
+            self.assertIn("<b>Validation level 1</b>: mechanically validated", html)
+
 
 if __name__ == "__main__":
     unittest.main()

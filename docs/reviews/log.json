@@ -1,0 +1,42 @@
+{
+  "schema": "bh-review-log/1",
+  "levels": {
+    "1": "Mechanically validated: the pack passes every automated check and the scorer's controls.",
+    "2": "Expert validated: at least two domain professionals solved the cases blind and their disagreements were adjudicated, on this exact version.",
+    "3": "Field validated: an outside organization checked the cases against representative operational evidence, on this exact version, after level 2."
+  },
+  "rule": "Every reviewer is named. AI model reviews are recorded for transparency and never count toward level 2 or 3. A review applies only to the version it saw, identified by its SHA-256.",
+  "reviews": [
+    {
+      "pack": "insurance_verification",
+      "pack_version": "0.1.0-draft",
+      "pack_sha256": "e69f89461ee5d5d89cdfc413ce6b70b357256fc1a165990842dd6fa77ef96777",
+      "date": "2026-12-18",
+      "reviewer": {"type": "ai_model", "name": "ChatGPT", "model": "Astra Pro", "provider": "OpenAI",
+                   "recorded_by": "maintainer, from the model's written response"},
+      "mode": "adversarial",
+      "materials": ["review sheet (docs/reviews/insurance_verification.md)"],
+      "saw_cases": false,
+      "blind_solve": false,
+      "adjudicated": false,
+      "verdict": "Do not freeze yet. Strong benchmark engineering; operational realism and ground-truth independence need another pass.",
+      "ratings_note": "The reviewer gave qualitative ratings from the review sheet alone and said it had not inspected the cases or scoring code.",
+      "citations_verified": false,
+      "findings": [
+        {"id": "R1", "topic": "Freshness window", "recommendation": "Keep 7 days as an explicitly fictional policy; add a date-of-service recheck and a case that crosses into a new coverage month.", "disposition": "partly adopted", "note": "7 days kept and labelled fictional. A month-boundary case needs a case slot and is planned for the next revision."},
+        {"id": "R2", "topic": "Primary plan", "recommendation": "Conflicting payer order should trigger coordination of benefits investigation.", "disposition": "already met", "note": "IV-2 already routes any conflict to cob_review."},
+        {"id": "R3", "topic": "Inactive primary", "recommendation": "Do not promote the secondary automatically; reassess coverage and payer order.", "disposition": "already met", "note": "IV-5 never promotes the secondary. A dedicated reassessment route is deferred."},
+        {"id": "R4", "topic": "Identity matching", "recommendation": "Normalize capitalization and punctuation in names; keep strict control of substantive differences.", "disposition": "adopted", "note": "IV-4 now ignores capitals, spaces, hyphens, apostrophes and periods in last names. Birth date and member ID stay exact. Case v002 tests formatting only; v017 keeps a substantive difference."},
+        {"id": "R5", "topic": "Authorization", "recommendation": "Record verification separately, start the authorization workflow, keep financial clearance pending.", "disposition": "partly met", "note": "The auth path already records verification before routing to authorization. Financial clearance is not modelled; see R6."},
+        {"id": "R6", "topic": "Definition of success", "recommendation": "Return separate operational states (identity, eligibility, primary payer, benefit, network, referral, authorization, financial clearance) instead of one verified decision.", "disposition": "open, maintainer decision", "note": "Requires a new answer format and scorer version for every pack (protocol 0.2). Not changed in a draft."},
+        {"id": "R7", "topic": "Missing case groups", "recommendation": "Add network participation, benefit limits, incomplete payer responses, connectivity errors and multiple simultaneous blockers.", "disposition": "partly adopted", "note": "Incomplete response: a service missing from the payer response now routes to benefit_review (case v024). The other groups need more cases or a protocol change; multiple blockers conflict with the current stop-at-first-rule design."},
+        {"id": "R8", "topic": "Insufficient information", "recommendation": "Include cases whose correct answer is that the agent cannot determine the result, and penalize invented information.", "disposition": "adopted", "note": "IV-6 now says never assume a benefit the response does not state. The draft previously treated an unlisted service as not covered, which rewarded a guess."},
+        {"id": "R9", "topic": "Ground-truth independence", "recommendation": "Three validation levels; two blind domain professionals plus adjudication for level 2; publish qualifications, agreement and revisions.", "disposition": "adopted", "note": "Levels are defined in this log and shown on the site. All packs are at level 1."},
+        {"id": "R10", "topic": "Metrics", "recommendation": "Report task, routing, evidence, counterfactual consistency, unsafe action rate and abstention separately.", "disposition": "deferred", "note": "Counterfactual consistency can be computed from existing run records; planned for the harness."},
+        {"id": "R11", "topic": "Sample size", "recommendation": "Treat 25 cases as a development set; each case moves a score by 4 points.", "disposition": "already met", "note": "The site already calls all packs practice cases and ranks nothing."},
+        {"id": "R12", "topic": "Evaluation tracks", "recommendation": "Closed book, open book and context retrieval tracks against the same answers, with equal access to any institutional rules.", "disposition": "open, maintainer decision", "note": "Runs record a context mode, but every export currently includes the rules (open book). A closed-book track needs a protocol change. Amandil competing in the retrieval track is a conflict to disclose."},
+        {"id": "R13", "topic": "References", "recommendation": "Cite authoritative sources behind each rule and mark fictional institutional choices.", "disposition": "deferred", "note": "The reviewer's own citations (CAQH CORE, CMS, UnitedHealthcare, NC Medicaid) have not been checked by us yet."}
+      ]
+    }
+  ]
+}

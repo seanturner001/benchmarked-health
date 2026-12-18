@@ -45,6 +45,14 @@ Draft packs work with every harness command (`evaluate.py run`, `export`, `inges
 
 Before a pack is frozen, at least one person who does that work in real life should review the rules and every published answer, and a second person should solve the cases blind and compare. Record disagreements and fix them in the draft. Keep real policies, real patients and real customers out.
 
+Record every review in `docs/reviews/log.json`: who reviewed (named, including AI models), which version by SHA-256, what they saw, whether they solved blind, and a disposition for every finding. The site computes each pack's validation level from this log:
+
+1. **Mechanically validated**: the automated checks pass.
+2. **Expert validated**: two domain professionals solved the current version blind and their disagreements were adjudicated.
+3. **Field validated**: an outside organization checked the current version against operational evidence, after level 2.
+
+AI model reviews are welcome as adversarial input but never raise the level. A review of an earlier version does not count for the current one.
+
 ## 5. Freeze and publish
 
 1. Run `python3 bench.py check` and copy the pack's `pack_sha256`.

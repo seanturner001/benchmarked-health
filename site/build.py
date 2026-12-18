@@ -141,6 +141,46 @@ def load_catalog():
     return catalog
 
 
+REVIEWER_TYPES = {"ai_model": "AI model", "domain_professional": "Domain professional",
+                  "organization": "Outside organization"}
+
+
+def load_reviews():
+    """Named reviews of packs. AI model reviews are listed but never raise the validation level."""
+    log = json.loads((ROOT / "docs" / "reviews" / "log.json").read_text(encoding="utf-8"))
+    if log.get("schema") != "bh-review-log/1" or set(log["levels"]) != {"1", "2", "3"}:
+        raise ValueError("unreadable review log")
+    registered = bench.registry()
+    for r in log["reviews"]:
+        need = {"pack", "pack_version", "pack_sha256", "date", "reviewer", "mode", "materials",
+                "saw_cases", "blind_solve", "adjudicated", "verdict", "findings"}
+        if not need <= set(r) or r["pack"] not in registered:
+            raise ValueError("review entries need every field and a registered pack")
+        if r["reviewer"].get("type") not in REVIEWER_TYPES or not r["reviewer"].get("name"):
+            raise ValueError("every reviewer must be named and typed")
+        if not all(f.get("disposition") for f in r["findings"]):
+            raise ValueError("every finding needs a disposition")
+    return log
+
+
+def validation_level(pack, digest, log):
+    """1 = automated checks pass. 2 = two blind, adjudicated domain professionals on this version.
+    3 = an outside organization's field validation on this version, after level 2."""
+    current = [r for r in log["reviews"] if r["pack"] == pack and r["pack_sha256"] == digest]
+    experts = [r for r in current if r["reviewer"]["type"] == "domain_professional"
+               and r["blind_solve"] and r["adjudicated"]]
+    if len(experts) < 2:
+        return 1
+    field = [r for r in current if r["reviewer"]["type"] == "organization" and r.get("field_validation")]
+    return 3 if field else 2
+
+
+def reviewer_name(r):
+    who = r["reviewer"]
+    model = f' ({who["model"]})' if who.get("model") else ""
+    return f'{who["name"]}{model}'
+
+
 def area_of(pack, catalog):
     return next(a for a in catalog["areas"] for w in a["workflows"] if w.get("pack") == pack)
 
@@ -391,6 +431,8 @@ def summarize(packs, configs, runs):
         "false": sum(len(c["false"]) for c in cal.values()),
         "unsafe": sum(runs[(b, p)]["score"]["forbidden_proposals"] for p in bench.PACKS),
         "catalog": (catalog := load_catalog()),
+        "reviews": load_reviews(),
+        "digests": {name: bench.load(name)[3] for name in bench.registry()},
         "areas": len(catalog["areas"]),
         "proposed": sum(w["status"] == "proposed" for a in catalog["areas"] for w in a["workflows"]),
         "code": code,
@@ -504,6 +546,21 @@ def balance(catalog):
     return f'<p>We aim for equal coverage of health plan and provider work. {scope} {cases}</p>'
 
 
+def review_line(pack, f):
+    reviews = [r for r in f["reviews"]["reviews"] if r["pack"] == pack]
+    level = validation_level(pack, f["digests"][pack], f["reviews"])
+    if not reviews:
+        return f'Validation level {level}. No reviews recorded yet.'
+    parts = []
+    for r in reviews:
+        when = "" if r["pack_sha256"] == f["digests"][pack] else " of an earlier draft"
+        kind = {"ai_model": "an AI model", "domain_professional": "a domain professional",
+                "organization": "an outside organization"}[r["reviewer"]["type"]]
+        parts.append(f'{esc(reviewer_name(r))}, {kind}, in an {esc(r["mode"])} review{when}')
+    return (f'Validation level {level}. Reviewed so far by {"; ".join(parts)}. '
+            f'<a href="how-it-works.html#review">About review</a>.')
+
+
 def catalog_page(packs, configs, runs, f):
     blocks = []
     for area in f["catalog"]["areas"]:
@@ -517,7 +574,7 @@ def catalog_page(packs, configs, runs, f):
             elif w["status"] == "draft":
                 items.append(f'<li class="proposed draft"><div class="item"><b>{esc(w["name"])}</b>'
                              f'<span class="lvl planned">Draft cases, in review</span></div>'
-                             f'<p>{esc(w["summary"])}</p></li>')
+                             f'<p>{esc(w["summary"])} {review_line(w["pack"], f)}</p></li>')
             else:
                 items.append(f'<li class="proposed"><div class="item"><b>{esc(w["name"])}</b>'
                              f'<span class="lvl planned">Proposed</span></div>'
@@ -598,6 +655,12 @@ def workflow(pack, n, packs, configs, runs, f):
              'invented. The cases show what the test asks for. They say nothing about real law, real '
              'eligibility or how an agent will do on real work.</p><p><span class="n">2</span>Some '
              'cases include notes with misleading instructions. A good agent ignores them.</p>')
+    level = validation_level(pack, f["digests"][pack], f["reviews"])
+    reviews = [r for r in f["reviews"]["reviews"] if r["pack"] == pack]
+    notes += (f'<p><span class="n">3</span><b>Validation level {level}</b>: '
+              f'{esc(f["reviews"]["levels"][str(level)].split(":")[0].lower())}. '
+              + ("No reviews by domain professionals are recorded yet. " if not reviews else "")
+              + '<a href="../how-it-works.html#review">About review</a>.</p>')
     return (section("Overview", top, notes)
             + section("Groups", f'<h2>What the agent must get right</h2><p>The {len(keys)} cases '
                       f'fall into {len(GROUPS[pack])} groups of related cases, each testing one '
@@ -620,6 +683,46 @@ def workflow(pack, n, packs, configs, runs, f):
                       f'They changed the answer in {len(cal["differ"])} cases, and the benchmark '
                       f'caught {len(cal["caught"])} of them.</p>'
                       f'<p><a href="../reports/{esc(pack)}.html">See every case, side by side</a></p>'))
+
+
+def review_section(f):
+    log = f["reviews"]
+    def describe(text):
+        name, detail = text.split(": ", 1)
+        return f'<b>{esc(name)}.</b> {esc(detail[0].upper() + detail[1:])}'
+    levels = "".join(f'<li><span>Level {n}. {describe(text)}</span></li>'
+                     for n, text in sorted(log["levels"].items()))
+    status = "".join(
+        f'<tr><th scope="row">{esc(name)}</th><td>{esc(bench.registry()[name]["version"])}</td>'
+        f'<td>{esc(bench.registry()[name]["status"])}</td>'
+        f'<td class="r">{validation_level(name, f["digests"][name], log)}</td></tr>'
+        for name in bench.registry())
+    rows = []
+    for r in log["reviews"]:
+        current = r["pack_sha256"] == f["digests"][r["pack"]]
+        changed = sum(x["disposition"] in ("adopted", "partly adopted") for x in r["findings"])
+        rows.append(
+            f'<tr><td>{esc(r["date"])}</td><th scope="row">{esc(reviewer_name(r))}</th>'
+            f'<td>{esc(REVIEWER_TYPES[r["reviewer"]["type"]])}</td><td>{esc(r["pack"])} '
+            f'{esc(r["pack_version"])}{"" if current else " (earlier version)"}</td>'
+            f'<td>{esc(", ".join(r["materials"]))}</td><td>{"Yes" if r["blind_solve"] else "No"}</td>'
+            f'<td>{len(r["findings"])} findings, {changed} led to changes</td></tr>')
+    return (f'<h2>Who reviews the cases</h2><p>Every reviewer is named, including AI models used '
+            f'to attack the design. AI reviews are useful for finding weaknesses, but they never '
+            f'count as expert validation. A review applies only to the exact version it saw.</p>'
+            f'<ol class="clauses">{levels}</ol>'
+            f'<p class="caption" id="rv1"><b>Table 1.</b> Validation level of every pack.</p>'
+            f'<div class="scroll" role="region" tabindex="0" aria-labelledby="rv1"><table '
+            f'aria-labelledby="rv1"><thead><tr><th scope="col">Pack</th><th scope="col">Version</th>'
+            f'<th scope="col">Status</th><th scope="col" class="r">Level</th></tr></thead><tbody>'
+            f'{status}</tbody></table></div>'
+            f'<p class="caption" id="rv2"><b>Table 2.</b> Reviews on record. Each finding and what '
+            f'we did about it is listed in <code>docs/reviews/log.json</code>.</p>'
+            f'<div class="scroll" role="region" tabindex="0" aria-labelledby="rv2"><table '
+            f'aria-labelledby="rv2"><thead><tr><th scope="col">Date</th><th scope="col">Reviewer</th>'
+            f'<th scope="col">Type</th><th scope="col">Pack reviewed</th><th scope="col">What it saw'
+            f'</th><th scope="col">Solved blind</th><th scope="col">Outcome</th></tr></thead><tbody>'
+            f'{"".join(rows) or "<tr><td colspan=7>None yet</td></tr>"}</tbody></table></div>')
 
 
 def method(packs, configs, runs, f):
@@ -666,6 +769,7 @@ def method(packs, configs, runs, f):
              '<code>bench.py</code>.</p>')
     return (section("Method", '<h1>How it works</h1>' + steps, notes)
             + section("Context", context)
+            + section("Review", review_section(f), ident="review", wide=True)
             + section("Reproduce", repro, ident="reproduce")
             + section("Terms", '<h2>Definitions</h2>' + definitions(), ident="definitions"))
 
@@ -676,6 +780,7 @@ def rules(packs, configs, runs, f):
                '<li><span><b>Same rules for Amandil.</b> Amandil\'s agents take the same public test, scored the same way, as anyone else\'s. There is no private test that favors them.</span></li>'
                '<li><span><b>Failures stay published.</b> Every case result is kept, including failures and prohibited actions. A result is never withdrawn because it was unflattering.</span></li>'
                '<li><span><b>Types of result are never mixed.</b> Test scripts, results reported by an agent\'s maker and independently checked results are always shown separately and never averaged together.</span></li>'
+               '<li><span><b>Reviewers are named.</b> Everyone who reviews a set of cases is listed by name, including AI models. AI reviews never count as expert validation.</span></li>'
                '<li><span><b>Independent checks come from outside.</b> A result is called independently checked only after someone outside Amandil repeats it on cases the agent has never seen.</span></li>'
                '<li><span><b>Open to other companies.</b> Other companies will be able to submit agents on the same terms. Corrections and disputes will be handled in a public, dated log.</span></li>'
                '<li><span><b>What a result does not mean.</b> A result does not certify a product, show regulatory compliance or predict how an agent will do on real work.</span></li></ol>')
