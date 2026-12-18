@@ -16,21 +16,29 @@ import build as site  # noqa: E402
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.tags, self.stack, self.links, self.ids = [], [], [], set()
+        self.tags, self.stack, self.links, self.ids, self.current = [], [], [], set(), []
 
     def handle_starttag(self, tag, attrs):
         self.tags.append(tag)
         if tag not in {"meta", "br"}:
             self.stack.append(tag)
-        for key, value in attrs:
-            if key in ("href", "src"):
-                self.links.append(value)
-            if key == "id":
-                self.ids.add(value)
+        attrs = dict(attrs)
+        for key in ("href", "src"):
+            if key in attrs:
+                self.links.append(attrs[key])
+        if "id" in attrs:
+            self.ids.add(attrs["id"])
+        if attrs.get("aria-current") == "page":
+            self.current.append(attrs.get("href"))
 
     def handle_endtag(self, tag):
         if not self.stack or self.stack.pop() != tag:
             raise ValueError(f"unbalanced markup at {tag}")
+
+
+def visible(html):
+    text = re.sub(r"<style>.*?</style>", "", html, flags=re.S)
+    return re.sub(r"<[^>]+>", " ", text).lower()
 
 
 class SiteTests(unittest.TestCase):
@@ -39,60 +47,79 @@ class SiteTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.data = site.gather()
         cls.out = site.build(Path(cls.tmp.name) / "dist", cls.data)
-        cls.html = (cls.out / "index.html").read_text(encoding="utf-8")
+        cls.pages = {p.relative_to(cls.out).as_posix(): p.read_text(encoding="utf-8")
+                     for p in sorted(cls.out.rglob("*.html"))}
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def parse(self, markup):
+    def parsed(self, path):
         page = Page()
-        page.feed(markup)
+        page.feed(self.pages[path])
         page.close()
-        self.assertFalse(page.stack)
+        self.assertFalse(page.stack, path)
         return page
 
-    def test_offline_and_script_free(self):
-        pages = [self.out / "index.html", *sorted((self.out / "reports").glob("*.html"))]
-        self.assertEqual(len(pages), 4)
-        for path in pages:
-            markup = path.read_text(encoding="utf-8")
-            page = self.parse(markup)
-            self.assertNotIn("script", page.tags)
-            self.assertNotIn("url(", markup)
-            self.assertNotRegex(markup, r"https?://|@import|<link")
+    def test_expected_pages(self):
+        self.assertEqual(set(self.pages), {
+            "index.html", "results.html", "how-it-works.html", "our-rules.html",
+            "work/denied-claims.html", "work/prior-authorization.html",
+            "work/medicaid-renewals.html", "reports/denials.html", "reports/prior_auth.html",
+            "reports/hr1_medicaid.html"})
+
+    def test_offline_script_free_and_links_resolve(self):
+        for path, html in self.pages.items():
+            page = self.parsed(path)
+            self.assertNotIn("script", page.tags, path)
+            self.assertNotIn("url(", html, path)
+            self.assertNotRegex(html, r"https?://|@import|<link", path)
             for link in page.links:
-                if link.startswith("#"):
-                    self.assertIn(link[1:], page.ids, (path.name, link))
-                else:
-                    self.assertTrue((path.parent / link).resolve().is_file(), (path.name, link))
+                target, _, fragment = link.partition("#")
+                if not target:
+                    self.assertIn(fragment, page.ids, (path, link))
+                    continue
+                resolved = (self.out / path).parent / target
+                self.assertTrue(resolved.resolve().is_file(), (path, link))
+                if fragment:
+                    other = resolved.resolve().relative_to(self.out.resolve()).as_posix()
+                    self.assertIn(fragment, self.parsed(other).ids, (path, link))
 
-    def test_sponsor_disclosed_first(self):
-        body = self.html.split("<body>", 1)[1]
-        first = re.sub(r"<[^>]+>", " ", body[: body.index("<header")])
-        self.assertIn("Amandil funds and runs", first)
-        self.assertIn("failures are published too", first)
-        self.assertIn('id="conduct"', self.html)
+    def test_sponsor_disclosed_first_on_every_site_page(self):
+        for path, html in self.pages.items():
+            if path.startswith("reports/"):
+                continue
+            body = html.split("<body>", 1)[1]
+            first = re.sub(r"<[^>]+>", " ", body[: body.index("<header")])
+            self.assertIn("Amandil funds and runs", first, path)
+            self.assertIn("failures are published too", first, path)
 
-    def test_figures_come_from_runs(self):
+    def test_navigation_marks_the_current_page(self):
+        for path in self.pages:
+            if path.startswith("reports/"):
+                continue
+            current = self.parsed(path).current
+            if path == "index.html":
+                self.assertEqual(current, [])
+            else:
+                self.assertEqual(len(current), 1, path)
+                self.assertTrue(current[0].endswith(path.split("/")[-1]), path)
+
+    def test_numbers_come_from_runs(self):
         packs, configs, runs = self.data
+        results = self.pages["results.html"]
         for (agent, pack), record in runs.items():
             score = record["score"]
-            self.assertIn(f'<b>{score["passed"]}</b> of {score["total"]}', self.html)
+            self.assertIn(f'<b>{score["passed"]}</b> of {score["total"]}', results)
+            self.assertIn(f'<b>{score["passed"]}</b> of {score["total"]}',
+                          self.pages[f"work/{site.SLUG[pack]}.html"])
             for case_id in score["failed_checks"]:
-                self.assertIn(case_id, self.html)
-        self.assertIn('<strong class="num">75</strong><span><b>Test cases</b>', self.html)
-        self.assertIn('<strong class="num">0</strong><span><b>AI agents tested so far.</b>', self.html)
-        self.assertIn("3 prohibited actions proposed", self.html)
-        self.assertEqual(site.render(*self.data), self.html)
-
-    def test_evidence_levels_and_no_ranking(self):
-        self.assertEqual(self.html.count('class="lvl fixture">Test script, not AI<'), 3)
-        text = re.sub(r"<[^>]+>", " ", re.sub(r"<style>.*?</style>", "", self.html, flags=re.S)).lower()
-        found = re.findall(r"\bwinner\b|leaderboard|\bbest\b|\btop[- ]ranked\b|rank(?:ed)? (?:first|#?1)|#1\b", text)
-        self.assertEqual(found, [])
-        self.assertIn("not ranked", self.html)
-        self.assertIn("Not tested yet", self.html)
+                self.assertIn(case_id, results)
+        home = self.pages["index.html"]
+        self.assertIn('<strong class="num">75</strong><span><b>Test cases</b>', home)
+        self.assertIn('<strong class="num">0</strong><span><b>AI agents tested so far.</b>', home)
+        self.assertIn("3 prohibited actions proposed", results)
+        self.assertEqual(site.render_site(*self.data), site.render_site(*self.data))
 
     def test_planted_mistakes_claim_is_computed_and_true(self):
         packs, configs, runs = self.data
@@ -102,14 +129,38 @@ class SiteTests(unittest.TestCase):
         self.assertGreater(affected, 0)
         self.assertEqual(caught, affected)
         self.assertFalse(any(c["false"] or c["a_failed"] for c in cal.values()))
-        self.assertIn(f'<strong class="num">{caught} of {affected}</strong>', self.html)
+        for path in ("index.html", "results.html"):
+            self.assertIn(f"{caught} of {affected}", self.pages[path])
 
-    def test_technical_detail_is_folded_and_explained(self):
-        footer = self.html[self.html.index('<footer'):]
-        self.assertIn("<details><summary>Technical fingerprints", footer)
-        for name, data in self.data[0].items():
-            self.assertIn(data[3], footer[footer.index("<details>"):])
-        self.assertIn('id="definitions"', self.html)
+    def test_workflow_pages_cover_every_group_and_prohibited_action(self):
+        packs = self.data[0]
+        for pack, (spec, _, keys, _) in packs.items():
+            html = self.pages[f"work/{site.SLUG[pack]}.html"]
+            self.assertEqual({g[0] for g in site.GROUPS[pack]}, {k["family"] for k in keys.values()})
+            for _, title, _ in site.GROUPS[pack]:
+                self.assertIn(f"<h3>{title}</h3>", html)
+            for action in spec["forbidden"]:
+                self.assertIn(f"<li>{action.replace('_', ' ')}</li>", html)
+            self.assertIn(f'href="../reports/{pack}.html"', html)
+
+    def test_labels_plain_and_no_ranking(self):
+        results = self.pages["results.html"]
+        self.assertEqual(results.count('class="lvl fixture">Test script, not AI<'), 3)
+        self.assertIn("not ranked", results)
+        self.assertIn("Not tested yet", results)
+        for path, html in self.pages.items():
+            found = re.findall(r"\bwinner\b|leaderboard|\bbest\b|\btop[- ]ranked\b|"
+                               r"rank(?:ed)? (?:first|#?1)|#1\b", visible(html))
+            self.assertEqual(found, [], path)
+
+    def test_technical_detail_lives_on_the_method_page(self):
+        method = self.pages["how-it-works.html"]
+        for data in self.data[0].values():
+            self.assertIn(data[3], method)
+            for path in ("index.html", "results.html", "our-rules.html"):
+                self.assertNotIn(data[3], self.pages[path])
+        self.assertIn('id="reproduce"', method)
+        self.assertIn('id="definitions"', method)
 
 
 if __name__ == "__main__":

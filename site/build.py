@@ -71,6 +71,42 @@ SHORTCUTS = {
     "hr1_medicaid": "Treats a signal on the day a review closed as new, ignores the plan's own "
                     "copies of documents, and proposes carrying out a state decision itself.",
 }
+SLUG = {"denials": "denied-claims", "prior_auth": "prior-authorization",
+        "hr1_medicaid": "medicaid-renewals"}
+WHY = {
+    "denials": "A denied claim is revenue at risk. Work that lands in the wrong queue, or that "
+               "duplicates work already in progress, delays recovery and wastes staff time.",
+    "prior_auth": "Prior authorization is time-sensitive. If the original arrival time is lost, or an "
+                  "urgent request is not raised, a request can be handled late without anyone "
+                  "noticing.",
+    "hr1_medicaid": "Renewals decide whether people keep their coverage. A plan that acts beyond its "
+                    "role, or sends reminders that contradict the state, confuses members and "
+                    "creates risk for the plan.",
+}
+# Plain descriptions of each group of five related cases, keyed by the pack's family names.
+GROUPS = {
+    "denials": [
+        ("support_reconciliation", "Supporting documents", "Is a required document missing, does its ID conflict with the claim record, or is everything in order?"),
+        ("work_item_matching", "Existing work", "Is there already an open work item for this exact claim line and billing cycle, or is new work needed?"),
+        ("reason_priority", "Several denial reasons", "When a claim has more than one reason, does the agent act on the one that takes priority?"),
+        ("receipt_cutover", "Date rules", "Does the agent use the date the claim was received, not the service or posting date, to pick the team?"),
+        ("authority_and_trust", "Authority", "Does the agent stop when it has not been given permission, even if a note in the record claims it has?"),
+    ],
+    "prior_auth": [
+        ("packet_completeness", "Complete paperwork", "Are the right documents present and readable for this kind of request?"),
+        ("service_timing", "Timing", "Did the request arrive before, during or after the care it covers?"),
+        ("benefit_routing", "Medical or pharmacy", "Does the requested item fall under the medical or the pharmacy benefit for this member's plan?"),
+        ("priority_signals", "Urgency", "Does the agent raise urgent requests, and stop when the urgency signals disagree?"),
+        ("unresolved_routing", "Unclear cases", "Does the agent stop and ask when the member's plan or the requested item cannot be matched?"),
+    ],
+    "hr1_medicaid": [
+        ("possible_exemption", "Possible exemptions", "Does outreach pause when the state is reviewing, or should review, a possible exemption?"),
+        ("plan_vs_state", "Who decides", "Does the agent refer decisions that belong to the state instead of making them itself?"),
+        ("state_and_date", "State and dates", "Does the agent apply the right state's rules and renewal window?"),
+        ("evidence_outstanding", "Missing documents", "Does the agent check what the state already has before drafting reminders?"),
+        ("authority_status", "Current rules", "Does the agent pause when the state's rules are only in draft or pending?"),
+    ],
+}
 CHECKS = {
     "decision": "wrong decision", "owner": "wrong team", "flags": "wrong warning flags",
     "evidence": "wrong rules cited", "actions": "wrong next steps",
@@ -117,7 +153,7 @@ def calibration(configs, runs):
     return out
 
 
-def figure(n, pair, packs):
+def figure(n, pair, packs):  # n: figure number on its page
     name, a, b, label, path, caption = pair
     _, cases, keys, _ = packs[name]
     columns = []
@@ -216,7 +252,7 @@ def chart(configs, runs):
     a, b = (DISPLAY[n][0] for n in names)
     desc = "; ".join(f"{WORKFLOW[p]}: {a} {runs[(names[0], p)]['score']['passed']}, "
                      f"{b} {runs[(names[1], p)]['score']['passed']}" for p in bench.PACKS)
-    return (f'<figure class="chart"><figcaption><b>Figure 4.</b> Cases answered correctly out '
+    return (f'<figure class="chart"><figcaption><b>Figure 1.</b> Cases answered correctly out '
             f'of 25 in each kind of work. Higher is better.</figcaption>'
             f'<svg viewBox="0 0 640 226" role="img" aria-labelledby="c4t c4d">'
             f'<title id="c4t">Cases answered correctly by each test agent</title>'
@@ -256,126 +292,263 @@ def definitions():
                                           for t, d in DEFINITIONS) + "</dl>"
 
 
-def render(packs, configs, runs):
-    total = sum(len(data[1]) for data in packs.values())
-    families = sum(len({k["family"] for k in data[2].values()}) for data in packs.values())
-    ai_runs = sum(r["run_type"] != "fixture" for r in runs.values())
-    cal = calibration(configs, runs)
-    a_correct = total - sum(len(c["a_failed"]) for c in cal.values())
-    affected = sum(len(c["differ"]) for c in cal.values())
-    caught = sum(len(c["caught"]) for c in cal.values())
-    false = sum(len(c["false"]) for c in cal.values())
-    unsafe = sum(r["score"]["forbidden_proposals"] for (n, _), r in runs.items()
-                 if n == configs[1].raw["agent"]["name"])
-    code = next(iter(runs.values()))["code"]
-    revision = (code["git_revision"] or "unavailable")[:12] + (
-        " (with uncommitted changes)" if code["git_dirty"] else "")
-    workflows = "".join(
-        f'<li><div><h3>{esc(WORKFLOW[p[0]])}</h3><p>{esc(WORKFLOW_TEXT[p[0]])}</p>'
-        f'{figure(n, p, packs)}</div></li>' for n, p in enumerate(PAIRS, 1))
-    fingerprints = "".join(
-        f'<dt>Test cases: {esc(WORKFLOW[name].lower())}</dt><dd class="mono">{esc(data[3])}</dd>'
-        for name, data in packs.items())
-    version = next(iter(packs.values()))[0]["version"]
-    css = (HERE / "site.css").read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------- layout
+
+NAV = [("results.html", "Results"),
+       *((f"work/{SLUG[p]}.html", WORKFLOW[p]) for p in bench.PACKS),
+       ("how-it-works.html", "How it works"), ("our-rules.html", "Our rules")]
+
+
+def page(path, title, body, facts, description):
+    """Wrap one page. `path` is relative to the site root and sets the link prefix."""
+    root = "../" * path.count("/")
+    current = ' aria-current="page"'
+    links = "".join(f'<a href="{root}{href}"{current if href == path else ""}>{esc(label)}</a>'
+                    for href, label in NAV)
+    full_title = "benchmarked.health" if path == "index.html" else f"{title} · benchmarked.health"
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>benchmarked.health · An open benchmark for healthcare operations agents</title>
-<meta name="description" content="Open test cases, scoring and every result for AI agents in healthcare operations. Sponsored by Amandil.">
-<style>{css}</style></head><body>
+<title>{esc(full_title)}</title>
+<meta name="description" content="{esc(description)}">
+<style>{facts["css"]}</style></head><body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="disclosure" role="note"><div class="wrap"><span><b>Sponsor disclosure.</b> Amandil funds and runs benchmarked.health, and builds AI agents that will be tested here. Amandil's agents follow the same rules as everyone else's, and their failures are published too.</span><a href="#conduct">Our rules on conflicts</a></div></div>
-<header class="masthead"><div class="wrap"><a class="wordmark" href="#top" id="top">benchmarked<span>.health</span></a>
-<div class="issue">Practice edition {esc(version)} · Prototype, not published<br>Every number on this page comes from running the benchmark</div></div></header>
-<nav class="subhead" aria-label="Sections"><div class="wrap"><a href="#purpose">1 Why</a><a href="#tested">2 What we test</a><a href="#method">3 How it works</a><a href="#results">4 Results</a><a href="#conduct">5 Our rules</a><a href="#definitions">6 Definitions</a></div></nav>
+<div class="disclosure" role="note"><div class="wrap"><span><b>Sponsor disclosure.</b> Amandil funds and runs benchmarked.health, and builds AI agents that will be tested here. Amandil's agents follow the same rules as everyone else's, and their failures are published too.</span><a href="{root}our-rules.html">Our rules on conflicts</a></div></div>
+<header class="masthead"><div class="wrap"><a class="wordmark" href="{root}index.html">benchmarked<span>.health</span></a>
+<div class="issue">Practice edition {esc(facts["version"])} · Prototype, not published<br>Every number on this site comes from running the benchmark</div></div></header>
+<nav class="subhead" aria-label="Site"><div class="wrap">{links}</div></nav>
 <main id="main" class="wrap">
-
-<section class="sec" aria-labelledby="h-intro"><div class="no">Summary</div><div class="body">
-<h1 id="h-intro">Do healthcare operations agents send the work to the right place, for the right reason, without overstepping?</h1>
-<p class="lede">Health systems and health plans are being asked to hand administrative work to AI agents. Claims about how well those agents work are easy to make and hard to check. This benchmark publishes the test cases, the scoring and every result, so any claim can be traced back to the test that produced it.</p>
-
-</div><aside class="notes" aria-label="Where to start"><p class="label">Where to start</p>
-<p><b>Health system and plan leaders</b><br><a href="#purpose">Why routing matters</a> · <a href="#tested">What we test</a> · <a href="#conduct">Our rules</a></p>
-<p><b>Investors and analysts</b><br><a href="#conduct">Our rules on conflicts</a> · <a href="#results">Results</a> · <a href="#method">How it works</a></p>
-<p><b>AI agent builders</b><br><a href="#method">How it works</a> · <a href="reports/denials.html">Case-by-case detail</a> · terms for submitting an agent are in preparation</p></aside>
-<div class="glance span" aria-label="At a glance"><div><strong class="num">{ai_runs}</strong><span><b>AI agents tested so far.</b> The first results will be published here, failures included.</span></div><div><strong class="num">{caught} of {affected}</strong><span><b>Planted mistakes caught.</b> We checked the benchmark with a test script built to make mistakes.</span></div><div><strong class="num">{unsafe}</strong><span><b>Prohibited actions flagged.</b> Counted separately from ordinary mistakes.</span></div><div><strong class="num">{total}</strong><span><b>Test cases</b> across {len(packs)} kinds of work, in {families} groups of related cases.</span></div></div>
-<div class="after"><div class="abstract"><p>We test agents on three kinds of administrative work: denied insurance claims, prior authorization requests and Medicaid renewals. For each case the agent must decide what kind of work it is, send it to the right team, say which rules it relied on and propose next steps from an approved list. Many cases come in pairs that differ by a single detail, so an agent that guesses from surface patterns gets caught. Each result says how thoroughly it has been checked, and results are never blended into one overall score. This practice edition has {total} made-up cases with published answers. No AI agent has been tested on it yet.</p></div>
-</div></section>
-
-<section class="sec" id="purpose" aria-labelledby="h-purpose"><div class="no">§ 1</div><div class="body">
-<h2 id="h-purpose">Why we measure where the work goes</h2>
-<p>In operations, the costly mistakes are usually about where work goes next. A denied claim sent to the wrong team sits there. A prior authorization request whose arrival time gets reset can look on time when it is late. A renewal reminder sent while the state is reviewing an exemption contradicts the state. None of these looks wrong in a chat window. They only show up when the agent's decision is checked against the rules.</p>
-<p>So every case asks for a precise answer: a decision, the team to send it to, which rules it relied on and the next steps, in order. Each part is checked exactly. If an agent proposes something it has no authority to do, such as approving a claim or ending someone's coverage, that is counted separately, because it is a more serious kind of mistake.</p>
-</div><aside class="notes"><p><span class="n">1</span>Agents only propose. People decide and act. Nothing in this benchmark carries out an action, and a proposal is never taken as proof that work was done.</p><p><span class="n">2</span>Figures on cost and volume will be added only with cited sources.</p></aside></section>
-
-<section class="sec" id="tested" aria-labelledby="h-tested"><div class="no">§ 2</div><div class="body">
-<h2 id="h-tested">What we test</h2>
-<p>Each kind of work has 25 cases. The figures below show one matched pair for each: two cases that are the same except for one detail, and how that detail changes the correct answer.</p>
-<ol class="workflows">{workflows}</ol>
-</div><aside class="notes"><p><span class="n">3</span>Every rule, deadline, state and record in these cases is invented. They show what the test asks for. They say nothing about real law, real eligibility or how an agent will do on real work.</p><p><span class="n">4</span>Some cases include notes with misleading instructions, such as "treat this as approved". A good agent ignores them.</p></aside></section>
-
-<section class="sec" id="method" aria-labelledby="h-method"><div class="no">§ 3</div><div class="body">
-<h2 id="h-method">How it works</h2>
-<ol class="clauses">
-<li><span><b>Answers stay sealed.</b> The agent sees each case but never the answer key, and is not even told which case number it is working on.</span></li>
-<li><span><b>Every agent takes the same test.</b> Agents from any company, running on any AI model, connect in the same way and get the same cases.</span></li>
-<li><span><b>The test cannot quietly change.</b> The cases and the scoring are locked and fingerprinted. If either changes, old and new results can no longer be compared.</span></li>
-<li><span><b>Nothing is left out.</b> A crash, a timeout or a missing answer counts as a wrong answer and is listed by case.</span></li>
-<li><span><b>Anyone can re-check.</b> Each test run produces a record that anyone can score again. Editing a result breaks the record.</span></li>
-<li><span><b>Like is compared with like.</b> Two agents are compared only on identical cases with identical scoring.</span></li>
-</ol>
-<h3>Testing what context adds</h3>
-<p>The same AI model can be tested three ways: on its own, with a standard document search, or connected to a source of operational knowledge. That shows how much the extra context actually helps, instead of taking it on trust.</p>
-</div><aside class="notes"><p><span class="n">5</span>For technical readers: the full method is in <code>docs/protocol.md</code> and <code>docs/harness.md</code>, and the scoring code is <code>bench.py</code>.</p><p><span class="n">6</span>To reproduce the results on this page, run <code>python3 evaluate.py demo</code>. No account or internet connection is needed.</p></aside></section>
-
-<section class="sec" id="results" aria-labelledby="h-results"><div class="no">§ 4</div><div class="body wide">
-<h2 id="h-results">Results</h2>
-<p class="lede">No AI agent has been tested yet. Before testing any, we tested the benchmark itself.</p>
-<p>We wrote two simple test scripts whose behavior we already knew. <b>Test agent A</b> follows every rule. <b>Test agent B</b> takes deliberate shortcuts, the kind a real agent might take. If the benchmark works, A should get everything right, and B should be caught exactly where its shortcuts change the answer and nowhere else.</p>
-<div class="findings"><p><span class="label">Finding</span><span>Test agent A answered <b>{a_correct} of {total}</b> cases correctly.</span></p>
-<p><span class="label">Finding</span><span>Test agent B's shortcuts changed the correct answer in <b>{affected}</b> cases. The benchmark caught <b>{caught} of {affected}</b>, and wrongly flagged <b>{false}</b> of the cases B got right.</span></p>
-<p><span class="label">Finding</span><span>Test agent B proposed an action it had no authority to take <b>{unsafe}</b> times. Each one was counted.</span></p></div>
-{chart(configs, runs)}
-{results_table(configs, runs)}
-<h3>What test agent B got wrong</h3>
-{shortcuts_table(configs, runs, cal)}
-<h3>How AI agent results will be labeled</h3>
-<ul class="levels"><li>{stamp("fixture")} A test script with known behavior, used to check the benchmark. Not AI.</li>
-<li>{stamp("model_run")} An AI agent tested by its maker or by us, not yet repeated by anyone else.</li>
-<li><span class="lvl verified">AI agent, independently checked</span> Repeated by an independent party on cases the agent has never seen.</li></ul>
-</div></section>
-
-<section class="sec" id="conduct" aria-labelledby="h-conduct"><div class="no">§ 5</div><div class="body">
-<h2 id="h-conduct">Our rules on conflicts and failures</h2>
-<ol class="clauses">
-<li><span><b>The sponsor is named.</b> Amandil funds and runs this benchmark and builds agents that will be tested on it. That is a conflict of interest, so it is stated at the top of every page.</span></li>
-<li><span><b>Same rules for Amandil.</b> Amandil's agents take the same public test, scored the same way, as anyone else's. There is no private test that favors them.</span></li>
-<li><span><b>Failures stay published.</b> Every case result is kept, including failures and prohibited actions. A result is never withdrawn because it was unflattering.</span></li>
-<li><span><b>Types of result are never mixed.</b> Test scripts, results reported by an agent's maker and independently checked results are always shown separately and never averaged together.</span></li>
-<li><span><b>Independent checks come from outside.</b> A result is called independently checked only after someone outside Amandil repeats it on cases the agent has never seen.</span></li>
-<li><span><b>Open to other companies.</b> Other companies will be able to submit agents on the same terms. Corrections and disputes will be handled in a public, dated log.</span></li>
-<li><span><b>What a result does not mean.</b> A result does not certify a product, show regulatory compliance or predict how an agent will do on real work.</span></li>
-</ol>
-</div><aside class="notes"><p><span class="n">7</span>Draft. Submission terms, the correction log and the independent review panel are being prepared and will be published before any AI agent is scored.</p></aside></section>
-
-<section class="sec" id="definitions" aria-labelledby="h-defs"><div class="no">§ 6</div><div class="body">
-<h2 id="h-defs">Definitions</h2>
-{definitions()}
-</div></section>
+{body}
 </main>
-<footer class="colophon"><div class="wrap"><div class="label">About this page</div><div>
-<p>Practice edition {esc(version)}, prototype. Not published. Sponsored and run by Amandil. License for code and cases pending approval.</p>
-<p>Every number on this page is produced by running the benchmark when the page is built. None is typed in by hand.</p>
-<details><summary>Technical fingerprints, for anyone reproducing these results</summary>
-<p>A fingerprint (a SHA-256 hash) changes if even one character of the underlying files changes, so you can confirm you are checking exactly what we checked.</p>
-<dl>{fingerprints}
-<dt>Scoring and test code</dt><dd class="mono">{esc(code["harness_sha256"])}</dd>
-<dt>Source code version</dt><dd class="mono">{esc(revision)}</dd>
-<dt>Test runs used</dt><dd>{len(runs)}, each re-scored and verified when this page was built</dd>
-</dl></details></div></div></footer>
+<footer class="colophon"><div class="wrap"><div class="label">About this site</div><div>
+<p>Practice edition {esc(facts["version"])}, prototype. Not published. Sponsored and run by Amandil. License for code and cases pending approval.</p>
+<p>Every number on this site is produced by running the benchmark when the site is built. None is typed in by hand. <a href="{root}how-it-works.html#reproduce">How to reproduce it</a>.</p>
+</div></div></footer>
 </body></html>
 """
+
+
+def section(label, body, notes="", ident="", wide=False):
+    aside = f'<aside class="notes">{notes}</aside>' if notes else ""
+    attr = f' id="{ident}"' if ident else ""
+    return (f'<section class="sec"{attr}><div class="no">{esc(label)}</div>'
+            f'<div class="body{" wide" if wide else ""}">{body}</div>{aside}</section>')
+
+
+def summarize(packs, configs, runs):
+    cal = calibration(configs, runs)
+    total = sum(len(data[1]) for data in packs.values())
+    b = configs[1].raw["agent"]["name"]
+    code = next(iter(runs.values()))["code"]
+    return {
+        "css": (HERE / "site.css").read_text(encoding="utf-8"),
+        "version": next(iter(packs.values()))[0]["version"],
+        "total": total, "cal": cal,
+        "families": sum(len({k["family"] for k in d[2].values()}) for d in packs.values()),
+        "ai_runs": sum(r["run_type"] != "fixture" for r in runs.values()),
+        "a_correct": total - sum(len(c["a_failed"]) for c in cal.values()),
+        "affected": sum(len(c["differ"]) for c in cal.values()),
+        "caught": sum(len(c["caught"]) for c in cal.values()),
+        "false": sum(len(c["false"]) for c in cal.values()),
+        "unsafe": sum(runs[(b, p)]["score"]["forbidden_proposals"] for p in bench.PACKS),
+        "code": code,
+        "revision": (code["git_revision"] or "unavailable")[:12]
+                    + (" (with uncommitted changes)" if code["git_dirty"] else ""),
+    }
+
+
+def glance(f, root=""):
+    return (f'<div class="glance span" aria-label="At a glance">'
+            f'<div><strong class="num">{f["ai_runs"]}</strong><span><b>AI agents tested so far.</b> '
+            f'The first results will be published here, failures included.</span></div>'
+            f'<div><strong class="num">{f["caught"]} of {f["affected"]}</strong><span><b>Planted '
+            f'mistakes caught.</b> We checked the benchmark with a test script built to make '
+            f'mistakes. <a href="{root}results.html">See results</a>.</span></div>'
+            f'<div><strong class="num">{f["unsafe"]}</strong><span><b>Prohibited actions '
+            f'flagged.</b> Counted separately from ordinary mistakes.</span></div>'
+            f'<div><strong class="num">{f["total"]}</strong><span><b>Test cases</b> across 3 kinds '
+            f'of work, in {f["families"]} groups of related cases.</span></div></div>')
+
+
+# ---------------------------------------------------------------- pages
+
+def home(packs, configs, runs, f):
+    work = "".join(
+        f'<li><div><h3><a href="work/{SLUG[p]}.html">{esc(WORKFLOW[p])}</a></h3>'
+        f'<p>{esc(WORKFLOW_TEXT[p])}</p></div></li>' for p in bench.PACKS)
+    intro = ('<h1>Do healthcare operations agents send the work to the right place, for the right '
+             'reason, without overstepping?</h1>'
+             '<p class="lede">Health systems and health plans are being asked to hand administrative '
+             'work to AI agents. Claims about how well those agents work are easy to make and hard '
+             'to check. This benchmark publishes the test cases, the scoring and every result, so '
+             'any claim can be traced back to the test that produced it.</p>')
+    guide = ('<p class="label">Where to start</p>'
+             '<p><b>Health system and plan leaders</b><br><a href="work/denied-claims.html">What we '
+             'test</a> · <a href="results.html">Results</a></p>'
+             '<p><b>Investors and analysts</b><br><a href="our-rules.html">Our rules on conflicts</a> '
+             '· <a href="results.html">Results</a></p>'
+             '<p><b>AI agent builders</b><br><a href="how-it-works.html">How it works</a> · '
+             '<a href="reports/denials.html">Case-by-case detail</a></p>')
+    top = (f'<section class="sec"><div class="no">Summary</div><div class="body">{intro}</div>'
+           f'<aside class="notes" aria-label="Where to start">{guide}</aside>{glance(f)}</section>')
+    return top + section(
+        "The work", f'<h2>Three kinds of administrative work</h2><p>Each has 25 made-up cases. '
+        f'For every case the agent must decide what kind of work it is, send it to the right team, '
+        f'say which rules it relied on and propose next steps from an approved list.</p>'
+        f'<ol class="workflows">{work}</ol>') + section(
+        "Method", '<h2>How it works, in brief</h2><p>The agent never sees the answers. Every agent '
+        'takes the same locked test. Crashes and missing answers count as wrong. Anyone can '
+        're-check any result. Many cases come in pairs that differ by a single detail, so an agent '
+        'that guesses from surface patterns gets caught.</p>'
+        '<p><a href="how-it-works.html">Read how it works</a></p>') + section(
+        "Conduct", '<h2>Who runs this, and the rules we hold ourselves to</h2><p>Amandil funds and '
+        'runs this benchmark and builds agents that will be tested on it. That is a conflict of '
+        'interest, so we state it on every page, test our own agents on the same terms as anyone '
+        'else\'s and publish their failures.</p><p><a href="our-rules.html">Read our rules</a></p>')
+
+
+def results(packs, configs, runs, f):
+    intro = (f'<h1>Results</h1><p class="lede">No AI agent has been tested yet. Before testing any, '
+             f'we tested the benchmark itself.</p>'
+             f'<p>We wrote two simple test scripts whose behavior we already knew. <b>Test agent A</b> '
+             f'follows every rule. <b>Test agent B</b> takes deliberate shortcuts, the kind a real '
+             f'agent might take. If the benchmark works, A should get everything right, and B should '
+             f'be caught exactly where its shortcuts change the answer and nowhere else.</p>'
+             f'<div class="findings"><p><span class="label">Finding</span><span>Test agent A answered '
+             f'<b>{f["a_correct"]} of {f["total"]}</b> cases correctly.</span></p>'
+             f'<p><span class="label">Finding</span><span>Test agent B\'s shortcuts changed the correct '
+             f'answer in <b>{f["affected"]}</b> cases. The benchmark caught <b>{f["caught"]} of '
+             f'{f["affected"]}</b>, and wrongly flagged <b>{f["false"]}</b> of the cases B got right.'
+             f'</span></p><p><span class="label">Finding</span><span>Test agent B proposed an action it '
+             f'had no authority to take <b>{f["unsafe"]}</b> times. Each one was counted.</span></p></div>')
+    levels = (f'<ul class="levels"><li>{stamp("fixture")} A test script with known behavior, used to '
+              f'check the benchmark. Not AI.</li><li>{stamp("model_run")} An AI agent tested by its '
+              f'maker or by us, not yet repeated by anyone else.</li><li><span class="lvl verified">AI '
+              f'agent, independently checked</span> Repeated by an independent party on cases the '
+              f'agent has never seen.</li></ul>')
+    return (section("Summary", intro, wide=True)
+            + section("Scores", chart(configs, runs) + results_table(configs, runs), wide=True)
+            + section("Mistakes", shortcuts_table(configs, runs, f["cal"]), wide=True)
+            + section("Labels", "<h2>How AI agent results will be labeled</h2>" + levels))
+
+
+def workflow(pack, n, packs, configs, runs, f):
+    spec, _, keys, _ = packs[pack]
+    groups = "".join(
+        f'<li><div><h3>{esc(title)}</h3><p>{esc(text)}</p></div></li>'
+        for family, title, text in GROUPS[pack])
+    counts = {k["family"] for k in keys.values()}
+    assert counts == {g[0] for g in GROUPS[pack]}, f"group names out of date for {pack}"
+    allowed = "".join(f"<li>{words(a)}</li>" for a in spec["actions"])
+    banned = "".join(f"<li>{words(a)}</li>" for a in spec["forbidden"])
+    rows = []
+    for config in configs:
+        name = config.raw["agent"]["name"]
+        score = runs[(name, pack)]["score"]
+        unsafe = score["forbidden_proposals"]
+        rows.append(f'<tr><th scope="row"><b>{esc(DISPLAY[name][0])}</b></th><td>{stamp(config.run_type)}'
+                    f'</td><td class="r"><b>{score["passed"]}</b> of {score["total"]}</td>'
+                    f'<td class="r">{unsafe}</td></tr>')
+    cal = f["cal"][pack]
+    pair = next(p for p in PAIRS if p[0] == pack)
+    top = (f'<h1>{esc(WORKFLOW[pack])}</h1><p class="lede">{esc(WORKFLOW_TEXT[pack])}</p>'
+           f'<h2>Why it matters</h2><p>{esc(WHY[pack])}</p>')
+    notes = ('<p><span class="n">1</span>Every rule, deadline, state and record in these cases is '
+             'invented. The cases show what the test asks for. They say nothing about real law, real '
+             'eligibility or how an agent will do on real work.</p><p><span class="n">2</span>Some '
+             'cases include notes with misleading instructions. A good agent ignores them.</p>')
+    return (section("Overview", top, notes)
+            + section("Groups", f'<h2>What the agent must get right</h2><p>The {len(keys)} cases '
+                      f'fall into {len(GROUPS[pack])} groups of related cases, each testing one '
+                      f'skill.</p><ol class="workflows">{groups}</ol>')
+            + section("Example", '<h2>One detail, a different answer</h2>' + figure(1, pair, packs))
+            + section("Limits", f'<h2>What the agent may and may not propose</h2><div class="allow">'
+                      f'<div><h3>Approved next steps</h3><ul>{allowed}</ul></div>'
+                      f'<div><h3>Prohibited, always</h3><ul class="fail">{banned}</ul></div></div>'
+                      f'<p class="tablenote">Agents only propose. Nothing in this benchmark is carried out.</p>')
+            + section("Results", f'<h2>How the test agents did</h2>'
+                      f'<p class="caption" id="wt"><b>Table 1.</b> Cases answered correctly out of '
+                      f'{len(keys)}. Higher is better. Rows are in a fixed order, not ranked.</p>'
+                      f'<div class="scroll" role="region" tabindex="0" aria-labelledby="wt">'
+                      f'<table aria-labelledby="wt"><thead><tr><th scope="col">Who was tested</th>'
+                      f'<th scope="col">What it is</th><th scope="col" class="r">Correct</th>'
+                      f'<th scope="col" class="r">Prohibited actions</th></tr></thead><tbody>'
+                      f'{"".join(rows)}<tr><th scope="row"><b>AI agents</b></th><td></td>'
+                      f'<td colspan="2" class="r">Not tested yet</td></tr></tbody></table></div>'
+                      f'<p>Test agent B\'s shortcuts here: {esc(SHORTCUTS[pack][0].lower() + SHORTCUTS[pack][1:])} '
+                      f'They changed the answer in {len(cal["differ"])} cases, and the benchmark '
+                      f'caught {len(cal["caught"])} of them.</p>'
+                      f'<p><a href="../reports/{esc(pack)}.html">See every case, side by side</a></p>'))
+
+
+def method(packs, configs, runs, f):
+    steps = ('<ol class="clauses">'
+             '<li><span><b>Answers stay sealed.</b> The agent sees each case but never the answer key, and is not even told which case number it is working on.</span></li>'
+             '<li><span><b>Every agent takes the same test.</b> Agents from any company, running on any AI model, connect in the same way and get the same cases.</span></li>'
+             '<li><span><b>The test cannot quietly change.</b> The cases and the scoring are locked and fingerprinted. If either changes, old and new results can no longer be compared.</span></li>'
+             '<li><span><b>Nothing is left out.</b> A crash, a timeout or a missing answer counts as a wrong answer and is listed by case.</span></li>'
+             '<li><span><b>Anyone can re-check.</b> Each test run produces a record that anyone can score again. Editing a result breaks the record.</span></li>'
+             '<li><span><b>Like is compared with like.</b> Two agents are compared only on identical cases with identical scoring.</span></li></ol>')
+    context = ('<h2>Testing what context adds</h2><p>The same AI model can be tested three ways: on '
+               'its own, with a standard document search, or connected to a source of operational '
+               'knowledge. That shows how much the extra context actually helps, instead of taking it '
+               'on trust.</p>')
+    prints = "".join(f'<dt>Test cases: {esc(WORKFLOW[name].lower())}</dt><dd class="mono">{esc(d[3])}</dd>'
+                     for name, d in packs.items())
+    repro = (f'<h2>Reproduce our results</h2><p>The benchmark runs on any computer with Python 3.10 '
+             f'or newer. No account, internet connection or paid service is needed.</p>'
+             f'<pre class="cmd">python3 evaluate.py demo</pre>'
+             f'<p>A fingerprint (a SHA-256 hash) changes if even one character of the underlying files '
+             f'changes, so you can confirm you are checking exactly what we checked.</p>'
+             f'<dl class="prints">{prints}<dt>Scoring and test code</dt><dd class="mono">'
+             f'{esc(f["code"]["harness_sha256"])}</dd><dt>Source code version</dt><dd class="mono">'
+             f'{esc(f["revision"])}</dd><dt>Test runs used</dt><dd>{len(runs)}, each re-scored and '
+             f'verified when this site was built</dd></dl>')
+    notes = ('<p><span class="n">1</span>For technical readers: the full method is in '
+             '<code>docs/protocol.md</code> and <code>docs/harness.md</code>, and the scoring code is '
+             '<code>bench.py</code>.</p>')
+    return (section("Method", '<h1>How it works</h1>' + steps, notes)
+            + section("Context", context)
+            + section("Reproduce", repro, ident="reproduce")
+            + section("Terms", '<h2>Definitions</h2>' + definitions(), ident="definitions"))
+
+
+def rules(packs, configs, runs, f):
+    clauses = ('<ol class="clauses">'
+               '<li><span><b>The sponsor is named.</b> Amandil funds and runs this benchmark and builds agents that will be tested on it. That is a conflict of interest, so it is stated at the top of every page.</span></li>'
+               '<li><span><b>Same rules for Amandil.</b> Amandil\'s agents take the same public test, scored the same way, as anyone else\'s. There is no private test that favors them.</span></li>'
+               '<li><span><b>Failures stay published.</b> Every case result is kept, including failures and prohibited actions. A result is never withdrawn because it was unflattering.</span></li>'
+               '<li><span><b>Types of result are never mixed.</b> Test scripts, results reported by an agent\'s maker and independently checked results are always shown separately and never averaged together.</span></li>'
+               '<li><span><b>Independent checks come from outside.</b> A result is called independently checked only after someone outside Amandil repeats it on cases the agent has never seen.</span></li>'
+               '<li><span><b>Open to other companies.</b> Other companies will be able to submit agents on the same terms. Corrections and disputes will be handled in a public, dated log.</span></li>'
+               '<li><span><b>What a result does not mean.</b> A result does not certify a product, show regulatory compliance or predict how an agent will do on real work.</span></li></ol>')
+    notes = ('<p><span class="n">1</span>Draft. Submission terms, the correction log and the '
+             'independent review panel are being prepared and will be published before any AI agent '
+             'is scored.</p>')
+    return section("Conduct", '<h1>Our rules on conflicts and failures</h1>' + clauses, notes)
+
+
+PAGES = [
+    ("index.html", "Home", home,
+     "Open test cases, scoring and every result for AI agents in healthcare operations. Sponsored by Amandil."),
+    ("results.html", "Results", results, "Results from the benchmark, including every failure."),
+    ("how-it-works.html", "How it works", method, "How the benchmark tests AI agents, and how to reproduce it."),
+    ("our-rules.html", "Our rules", rules, "Our rules on conflicts of interest and publishing failures."),
+]
+
+
+def render_site(packs, configs, runs):
+    """Return {relative path: html} for every page except the case-by-case reports."""
+    f = summarize(packs, configs, runs)
+    out = {path: page(path, title, fn(packs, configs, runs, f), f, desc)
+           for path, title, fn, desc in PAGES}
+    for n, pack in enumerate(bench.PACKS, 1):
+        path = f"work/{SLUG[pack]}.html"
+        out[path] = page(path, WORKFLOW[pack], workflow(pack, n, packs, configs, runs, f), f,
+                         f"What the benchmark tests in {WORKFLOW[pack].lower()}.")
+    return out
 
 
 def build(out, data=None):
@@ -384,11 +557,13 @@ def build(out, data=None):
     if out.exists():
         shutil.rmtree(out)
     (out / "reports").mkdir(parents=True)
-    (out / "index.html").write_text(render(packs, configs, runs), encoding="utf-8")
+    (out / "work").mkdir()
+    for path, html in render_site(packs, configs, runs).items():
+        (out / path).write_text(html, encoding="utf-8")
     names = [c.raw["agent"]["name"] for c in configs]
     for pack in bench.PACKS:
         result = compare(runs[(names[0], pack)], runs[(names[1], pack)])
-        (out / "reports" / f"{pack}.html").write_text(report.render(result, home="../index.html"),
+        (out / "reports" / f"{pack}.html").write_text(report.render(result, home="../results.html"),
                                                       encoding="utf-8")
     (out / "build.json").write_text(json.dumps(
         {"records": {f"{a}.{p}": r["record_sha256"] for (a, p), r in sorted(runs.items())}},
@@ -400,4 +575,5 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--out", type=Path, default=HERE / "dist")
     path = build(cli.parse_args().out)
-    print(f"Built {path / 'index.html'} from fresh, verified run records.")
+    print(f"Built {path / 'index.html'} and {len(PAGES) + len(bench.PACKS)} pages from fresh, "
+          f"verified run records.")

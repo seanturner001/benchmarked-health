@@ -214,3 +214,17 @@ figcaption b { font-weight: 700; }
 .glance span { font-size: 14px; }
 @media (max-width: 1120px) { .sec > .span { grid-column: 2; } }
 @media (max-width: 680px) { .sec > .span, .sec > .after { grid-column: 1; } }
+
+/* Multi-page additions. */
+.subhead a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; font-weight: 500; }
+.workflows h3 a { text-decoration-thickness: 1px; }
+.allow { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; border-top: 2px solid var(--ink); }
+.allow h3 { margin-top: 14px; font-style: normal; font-size: 1rem; font-weight: 700; }
+.allow ul { margin: 0 0 12px; padding-left: 1.1em; font: 400 14px/1.6 var(--sans); }
+.allow ul.fail { color: var(--signal); }
+pre.cmd { font: 400 14px/1.5 var(--mono); background: var(--wash); border-left: 2px solid var(--ink); padding: 10px 14px; overflow-x: auto; margin: 0 0 16px; }
+.prints { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 6px 16px; margin: 0; font: 400 13px/1.5 var(--sans); }
+.prints dt { color: var(--ink-3); }
+.prints dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 680px) { .allow, .prints { grid-template-columns: 1fr; } }
+.workflows li p:last-child { margin-bottom: 0; }

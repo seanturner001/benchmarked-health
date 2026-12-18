@@ -162,7 +162,7 @@ def render(c, home=None):
     allowed = ", ".join(f"<code>{esc(t)}</code>" for t in c["allowed_next_steps"])
     forbidden = ", ".join(f"<code>{esc(t)}</code>" for t in c["forbidden_next_steps"])
     review = c["human_review"]
-    back = f'<a href="{esc(home)}">Back to the ledger</a> · ' if home else ""
+    back = f'<a href="{esc(home)}">Back to results</a> · ' if home else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
