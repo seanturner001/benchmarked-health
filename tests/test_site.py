@@ -133,7 +133,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(plans["work"], providers["work"])
         self.assertIn(f'<b>{plans["live"]}</b> of <b>{plans["work"]}</b>', html)
         self.assertIn(f'<b>{providers["live"]}</b> of <b>{providers["work"]}</b>', html)
-        self.assertIn("provider side needs 1 more set of cases", html)
+        self.assertIn("health system side needs 1 more set of cases", html)
         self.assertIn("A draft set for insurance verification is written", html)
         proposed = [w["name"] for a in catalog["areas"] for w in a["workflows"]
                     if w["status"] != "practice"]

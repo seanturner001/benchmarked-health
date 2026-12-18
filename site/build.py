@@ -509,7 +509,7 @@ def side_counts(catalog, side):
 
 def sides_overview(catalog):
     columns = []
-    for side in ("plans", "providers"):
+    for side in ("providers", "plans"):
         counts = side_counts(catalog, side)
         rows = []
         for area in counts["areas"]:
@@ -527,15 +527,15 @@ def sides_overview(catalog):
 def balance(catalog):
     plans, providers = (side_counts(catalog, s) for s in ("plans", "providers"))
     if plans["work"] != providers["work"]:
-        scope = (f'The lists are not yet the same size: {plans["work"]} kinds of health plan work '
-                 f'and {providers["work"]} of provider work.')
+        scope = (f'The lists are not yet the same size: {providers["work"]} kinds of health system '
+                 f'work and {plans["work"]} of health plan work.')
     else:
         scope = f'Each side has {plans["work"]} kinds of work, counting the shared ones on both.'
     gap = plans["live"] - providers["live"]
     if gap == 0:
         cases = "Both sides have the same number of practice sets."
     else:
-        behind = "provider" if gap > 0 else "health plan"
+        behind = "health system" if gap > 0 else "health plan"
         n = abs(gap)
         cases = (f'Practice cases are not yet balanced: the {behind} side needs {n} more set'
                  f'{"s" if n != 1 else ""} of cases before the two sides are even.')
@@ -543,7 +543,7 @@ def balance(catalog):
         if drafts:
             cases += (f' A draft set for {esc(drafts[0].lower())} is written and waiting for '
                       f'review by people who do that work.')
-    return f'<p>We aim for equal coverage of health plan and provider work. {scope} {cases}</p>'
+    return f'<p>We aim for equal coverage of health system and health plan work. {scope} {cases}</p>'
 
 
 def review_line(pack, f):
@@ -579,7 +579,7 @@ def catalog_page(packs, configs, runs, f):
                 items.append(f'<li class="proposed"><div class="item"><b>{esc(w["name"])}</b>'
                              f'<span class="lvl planned">Proposed</span></div>'
                              f'<p>{esc(w["summary"])}</p></li>')
-        label = {"plans": "Health plans", "providers": "Providers", "both": "Both"}[area["side"]]
+        label = {"plans": "Health plans", "providers": "Health systems", "both": "Both"}[area["side"]]
         blocks.append(section(label, f'<h2>{esc(area["name"])}</h2><p class="who">'
                               f'{esc(area["summary"])}</p>'
                               f'<ul class="catalog">{"".join(items)}</ul>', ident=area_id(area)))

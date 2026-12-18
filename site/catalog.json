@@ -1,11 +1,61 @@
 {
-  "note": "Areas of healthcare administrative work, split into health plan (payer) work and provider work with equal coverage as the goal. A workflow with a pack has published practice cases. A draft workflow has cases in review but no results or page. A proposed workflow has no cases, no results and no page. Draft list for maintainer review.",
+  "note": "Areas of healthcare administrative work, split into health system (provider) work and health plan (payer) work with equal coverage as the goal. A workflow with a pack has published practice cases. A draft workflow has cases in review but no results or page. A proposed workflow has no cases, no results and no page. Draft list for maintainer review.",
   "sides": {
+    "providers": "Health systems (providers)",
     "plans": "Health plans (payers)",
-    "providers": "Providers (health systems)",
     "both": "Shared by both"
   },
   "areas": [
+    {
+      "name": "Patient access",
+      "summary": "Getting patients referred, registered and cleared to be seen.",
+      "workflows": [
+        {
+          "name": "Referral intake",
+          "status": "proposed",
+          "summary": "Route incoming referrals and flag what is missing."
+        },
+        {
+          "name": "Insurance verification",
+          "status": "draft",
+          "summary": "Confirm coverage and benefits before a visit.",
+          "pack": "insurance_verification"
+        },
+        {
+          "name": "Financial clearance",
+          "status": "proposed",
+          "summary": "Identify estimates, deposits or financial assistance needed before care."
+        }
+      ],
+      "side": "providers"
+    },
+    {
+      "name": "Revenue cycle",
+      "summary": "Turning care delivered into payment received.",
+      "workflows": [
+        {
+          "name": "Claim edits",
+          "status": "proposed",
+          "summary": "Correct claim errors before submission."
+        },
+        {
+          "name": "Denied claims",
+          "status": "practice",
+          "pack": "denials"
+        },
+        {
+          "name": "Payment variances",
+          "status": "proposed",
+          "summary": "Spot payments that differ from contract terms and route them."
+        },
+        {
+          "name": "Patient billing questions",
+          "status": "proposed",
+          "summary": "Route patient billing questions to the right team."
+        }
+      ],
+      "side": "providers"
+    },
     {
       "name": "Utilization management",
       "summary": "Reviewing requests for care against plan rules, on time.",
@@ -61,56 +111,6 @@
         }
       ],
       "side": "plans"
-    },
-    {
-      "name": "Patient access",
-      "summary": "Getting patients referred, registered and cleared to be seen.",
-      "workflows": [
-        {
-          "name": "Referral intake",
-          "status": "proposed",
-          "summary": "Route incoming referrals and flag what is missing."
-        },
-        {
-          "name": "Insurance verification",
-          "status": "draft",
-          "summary": "Confirm coverage and benefits before a visit.",
-          "pack": "insurance_verification"
-        },
-        {
-          "name": "Financial clearance",
-          "status": "proposed",
-          "summary": "Identify estimates, deposits or financial assistance needed before care."
-        }
-      ],
-      "side": "providers"
-    },
-    {
-      "name": "Revenue cycle",
-      "summary": "Turning care delivered into payment received.",
-      "workflows": [
-        {
-          "name": "Claim edits",
-          "status": "proposed",
-          "summary": "Correct claim errors before submission."
-        },
-        {
-          "name": "Denied claims",
-          "status": "practice",
-          "pack": "denials"
-        },
-        {
-          "name": "Payment variances",
-          "status": "proposed",
-          "summary": "Spot payments that differ from contract terms and route them."
-        },
-        {
-          "name": "Patient billing questions",
-          "status": "proposed",
-          "summary": "Route patient billing questions to the right team."
-        }
-      ],
-      "side": "providers"
     },
     {
       "name": "Provider network",
