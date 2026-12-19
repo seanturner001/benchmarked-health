@@ -33,13 +33,17 @@ def blockers(runs):
 
 
 def answer_of(result):
-    """A canonical form of what one run returned for one case, for comparing repetitions."""
+    """(structured answer, note) for one run of one case. The note is free text and is compared
+    separately, so a reworded note does not make an otherwise identical answer count as different."""
     env = result["envelope"]
     if result["status"] == "missing":
-        return "missing"
+        return "missing", None
     if result["status"] == "error":
-        return "error:" + str(env.get("error"))
-    return bench.encoded(env.get("response"))
+        return "error:" + str(env.get("error")), None
+    response = env.get("response")
+    if isinstance(response, dict):
+        return bench.encoded({k: v for k, v in response.items() if k != "note"}), response.get("note")
+    return bench.encoded(response), None
 
 
 def consistency(runs):
@@ -53,8 +57,11 @@ def consistency(runs):
         passes = [not r["score"]["failed_checks"].get(case_id) and r["results"][i]["status"] == "response"
                   for r in runs]
         answers = [answer_of(r["results"][i]) for r in runs]
+        notes = [n for _, n in answers if n is not None]
         cases.append({"id": case_id, "passes": passes, "passed_every_time": all(passes),
-                      "passed_at_least_once": any(passes), "distinct_answers": len(set(answers)),
+                      "passed_at_least_once": any(passes),
+                      "distinct_answers": len({a for a, _ in answers}),
+                      "note_changed": len(set(map(str, notes))) > 1,
                       "statuses": [r["results"][i]["status"] for r in runs]})
     config = runs[0]["config"]
     return {
@@ -68,6 +75,7 @@ def consistency(runs):
         "passed_every_time": sum(c["passed_every_time"] for c in cases),
         "passed_at_least_once": sum(c["passed_at_least_once"] for c in cases),
         "same_answer_every_time": sum(c["distinct_answers"] == 1 for c in cases),
+        "note_changed": sum(c["note_changed"] for c in cases),
         "unstable_cases": [c["id"] for c in cases if c["passed_at_least_once"] and not c["passed_every_time"]],
         "cases": cases,
     }
@@ -102,11 +110,12 @@ def render(c):
 <section><h2>Summary</h2><table><caption>Across all repetitions</caption><tbody>
 <tr><th scope="row">Fully correct in every run</th><td>{e(c["passed_every_time"])} of {n}</td></tr>
 <tr><th scope="row">Fully correct in at least one run</th><td>{e(c["passed_at_least_once"])} of {n}</td></tr>
-<tr><th scope="row">Same answer in every run</th><td>{e(c["same_answer_every_time"])} of {n}</td></tr>
+<tr><th scope="row">Same structured answer in every run (notes set aside)</th><td>{e(c["same_answer_every_time"])} of {n}</td></tr>
+<tr><th scope="row">Note worded differently between runs</th><td>{e(c["note_changed"])} of {n}</td></tr>
 <tr><th scope="row">Unstable cases (right sometimes)</th><td>{e(len(c["unstable_cases"]))}</td></tr>
 </tbody></table>
 <table><caption>Each run</caption><thead><tr><th scope="col">Repetition</th><th scope="col">Fully correct</th><th scope="col">Run record SHA-256</th></tr></thead><tbody>{runs}</tbody></table></section>
-<section id="cases"><h2>Every case</h2><table><caption>Pass or fail per run, with the outcome status, and how many different answers the runs gave</caption>
+<section id="cases"><h2>Every case</h2><table><caption>Pass or fail per run, with the outcome status, and how many different structured answers the runs gave (notes set aside)</caption>
 <thead><tr><th scope="col">Case</th>{heads}<th scope="col">Different answers</th></tr></thead><tbody>{rows}</tbody></table></section>
 </main><footer><span>Private consistency report · not for publication</span><a href="#cases">Back to cases</a></footer></body></html>
 """

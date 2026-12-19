@@ -10,6 +10,7 @@ from harness import report, runner
 from harness.compare import ComparisonBlocked, single
 from harness.config import fingerprint, load_config
 from harness.consistency import consistency, render as render_consistency
+from harness.overview import overview, render as render_overview
 from harness.submission import check_manifest, check_submission, error_class
 
 PACK = "insurance_verification"
@@ -214,6 +215,61 @@ class Submissions(unittest.TestCase):
                               self.responses(name="c.jsonl"), self.manifest("mc.json", repetition=2))
         with self.assertRaises(ComparisonBlocked):
             consistency([a, other])
+
+
+    def test_reworded_notes_do_not_count_as_different_answers(self):
+        def reword(cid, l):
+            l["response"]["note"] = l["response"]["note"] + " (reworded)"
+            return l
+        a = self.ingest(self.responses(name="a.jsonl"), self.manifest("ma.json", repetition=1))
+        b = self.ingest(self.responses(reword, "b.jsonl"), self.manifest("mb.json", repetition=2))
+        c = consistency([a, b])
+        self.assertEqual(c["same_answer_every_time"], len(self.handles))
+        self.assertEqual(c["note_changed"], len(self.handles))
+
+    def test_review_counts_cases_failing_only_on_declared_checks(self):
+        def no_referral(cid, l):
+            if l["response"]["checks"]["referral"] != "not_evaluated":
+                l["response"]["checks"]["referral"] = "cannot_determine"
+            return l
+        m = self.manifest("na.json", not_applicable_checks=["referral"])
+        s = single(self.ingest(self.responses(no_referral, "nr.jsonl"), m))
+        only = s["submission"]["failing_only_on_not_applicable"]
+        self.assertTrue(only)
+        self.assertEqual(sorted(only), sorted(s["failed"]))
+        self.assertIn("Cases that fail only on these checks", report.render_single(s))
+
+    def test_round_overview_lists_alphabetically_and_never_ranks(self):
+        def worse(cid, l):
+            l["response"]["owner"] = next(o for o in self.spec["owners"] if o != l["response"]["owner"])
+            return l
+        raw = json.loads((self.tmp / "config.json").read_text())
+        raw["agent"]["name"] = "aaa-weaker"
+        (self.tmp / "weak.json").write_text(json.dumps(raw))
+        weak = runner.ingest(load_config(self.tmp / "weak.json"), self.session_path,
+                             self.responses(worse, "w.jsonl"), self.manifest("mw.json", repetition=1))
+        strong = [self.ingest(self.responses(name=f"s{i}.jsonl"), self.manifest(f"ms{i}.json", repetition=i))
+                  for i in (1, 2)]
+        o = overview([strong[1], weak, strong[0]])
+        self.assertEqual([e["agent"]["name"] for e in o["entries"]], ["aaa-weaker", "handwritten"])
+        self.assertFalse(o["ranking_eligible"])
+        self.assertEqual([r["repetition"] for r in o["entries"][1]["runs"]], [1, 2])
+        self.assertEqual(o["entries"][1]["stability"]["passed_every_time"], len(self.handles))
+        self.assertIsNone(o["entries"][0]["stability"])
+        html = render_overview(o)
+        self.assertIn("not a ranking", html)
+        self.assertNotIn("https://", html)
+        with self.assertRaises(ComparisonBlocked):
+            overview([strong[0], strong[0]])
+        with self.assertRaises(ComparisonBlocked):
+            overview([])
+
+    def test_overview_escapes_participant_text(self):
+        m = self.manifest("evil.json", system={"name": "<img src=x onerror=alert(1)>", "release": "r",
+                                               "package_sha256": None, "policy_sha256": None, "region": None})
+        html = render_overview(overview([self.ingest(manifest=m)]))
+        self.assertNotIn("<img src=x", html)
+        self.assertIn("&lt;img src=x", html)
 
 
 if __name__ == "__main__":

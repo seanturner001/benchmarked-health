@@ -33,6 +33,8 @@ python3 evaluate.py ingest --config my-model.json --session runs/exchange/sessio
 python3 evaluate.py review runs/m.json --html runs/m.html          # private, not for publication
 python3 evaluate.py consistency runs/m1.json runs/m2.json runs/m3.json \
     --json runs/m.consistency.json --html runs/m.consistency.html    # one configuration, repeated
+python3 evaluate.py overview runs/round/*.json --json runs/round.json --html runs/round.html
+                                              # every configuration in a round on one pack, unranked
 ```
 
 `runs/` is ignored by Git. A blocked comparison exits with status 2 and writes nothing.
@@ -85,7 +87,11 @@ Standard error codes for a case the system did not answer: `infra_stopped` (the 
 
 The private review adds, when a manifest is present: the system, models and attestations, with false attestations and unfixed model versions marked; time, tokens and cost per case, with totals, means and cost per fully correct case; cases where the answer names a different owner from the one the system itself routed the work to; and the checks declared not applicable.
 
-`consistency` reads two or more verified runs of one configuration (same configuration SHA-256, pack digest, scorer, run type and roster, distinct repetitions) and reports, per case and overall, how often the agent was fully correct in every run, in at least one, and gave the same answer every time.
+`consistency` reads two or more verified runs of one configuration (same configuration SHA-256, pack digest, scorer, run type and roster, distinct repetitions) and reports, per case and overall, how often the agent was fully correct in every run, in at least one, and gave the same structured answer every time. Notes are free text, so a reworded note is counted separately and does not make an otherwise identical answer count as different.
+
+When a manifest declares checks not applicable, the review also says how many cases fail only on those checks, and how many would be fully correct with them set aside. That is information for reading the result, never a score.
+
+`overview` puts every configuration of a round on one page: all runs must verify and share the pack, digest, scorer, run type and roster. Runs with the same configuration SHA-256 are shown as that configuration's repetitions. Per configuration it shows fully correct cases, unsupported claims, needless abstentions, forbidden proposals and errors per run, stability across runs, mean cost and time per case and answer-versus-system contradictions from the manifests, and disclosures (unfixed models, false attestations, declared not-applicable checks, translators). Rows are alphabetical by agent name. Nothing is sorted by score and nothing is ranked.
 
 ## Fixed configuration
 
@@ -152,6 +158,6 @@ Pack registry (later change): `packs/registry.json`, registry and contrast check
 
 Deployed agent packages: `docs/deployed-agents.md` (pinning, converter and extractor, repetitions, untestable checks).
 
-Participant submissions (later change): `harness/submission.py` (manifest `bh-submission/1`, standard error codes and kinds, `check_submission`, review facts), `harness/consistency.py` (repetitions), the `check-submission` and `consistency` commands and `ingest --manifest` in `evaluate.py`, review sections in `harness/report.py`, `tests/test_submission.py`; `docs/deployed-agents.md` rewritten so every translator is the participant's own.
+Participant submissions (later change): `harness/submission.py` (manifest `bh-submission/1`, standard error codes and kinds, `check_submission`, review facts), `harness/consistency.py` (repetitions), `harness/overview.py` (round overview), the `check-submission`, `consistency` and `overview` commands and `ingest --manifest` in `evaluate.py`, review sections in `harness/report.py`, `tests/test_submission.py`; `docs/deployed-agents.md` rewritten so every translator is the participant's own.
 
 Unchanged in the first change: `bench.py`, `make_preview.py`, `index.html`, `packs/`, `docs/protocol.md`, `tests/test_bench.py`, `tests/test_release.py`.
