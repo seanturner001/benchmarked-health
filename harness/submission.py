@@ -268,6 +268,7 @@ def review_facts(run, spec):
     manifest = run.get("submission")
     out = {"errors_by_class": {k: {"label": ERROR_CLASSES[k], "cases": v} for k, v in sorted(errors.items())},
            "manifest": None, "efficiency": None, "contradictions": [], "not_applicable": [],
+           "failing_only_on_not_applicable": [],
            "per_case": {}}
     if manifest is None:
         return out
@@ -296,5 +297,9 @@ def review_facts(run, spec):
             out["contradictions"].append({"id": case_id, "answer_owner": answered, "observed_owner": observed,
                                           "observed_status": facts.get("observed_status")})
     accuracy = run["score"].get("check_accuracy", {})
-    out["not_applicable"] = [{"check": c, "accuracy": accuracy.get(c)} for c in manifest["not_applicable_checks"]]
+    na = manifest["not_applicable_checks"]
+    out["not_applicable"] = [{"check": c, "accuracy": accuracy.get(c)} for c in na]
+    only_na = sorted(case_id for case_id, failed in run["score"]["failed_checks"].items()
+                     if na and failed and all(f.rsplit(":", 1)[-1] in na and ":" in f for f in failed))
+    out["failing_only_on_not_applicable"] = only_na
     return out

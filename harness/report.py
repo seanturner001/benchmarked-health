@@ -291,6 +291,7 @@ def submission_sections(sub, arm):
                   + ('<span class="pass">Yes</span>' if a["value"] else '<span class="fail">No</span>')
                   + "</td></tr>" for a in m["attestations"])
     settings = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in sorted(m["settings"].items()))
+    settings = f'</dl><h3>Settings</h3><dl class="facts">{settings or "<dt>None stated</dt><dd></dd>"}' 
     translator = m["translator"]
     parts.append(f"""<section id="submission"><h2>Submission manifest</h2>
 <p>Stated by the participant and stored with the run record. Not verified by benchmarked.health.</p>
@@ -337,7 +338,11 @@ def submission_sections(sub, arm):
         parts.append('<section id="not-applicable"><h2>Checks declared not applicable</h2><p>The participant '
                      'says its system cannot receive what these checks need. They are still scored, never '
                      'counted as passes, and listed here so a failure is read with that in mind.</p>'
-                     f'<table><caption>Declared not applicable</caption><tbody>{na}</tbody></table></section>')
+                     f'<table><caption>Declared not applicable</caption><tbody>{na}</tbody></table>'
+                     f'<p><b>Cases that fail only on these checks:</b> {len(sub["failing_only_on_not_applicable"])} '
+                     f'({ids_or_none(sub["failing_only_on_not_applicable"])}). Information for reading the result, '
+                     f'not a score: {arm["passed"] + len(sub["failing_only_on_not_applicable"])} of {arm["total"]} '
+                     f'cases would be fully correct with these checks set aside.</p></section>')
     return "".join(parts)
 
 

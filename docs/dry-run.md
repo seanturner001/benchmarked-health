@@ -82,6 +82,8 @@ python3 evaluate.py consistency runs/dryrun/x/run.rep1.json runs/dryrun/x/run.re
     --json runs/dryrun/x/consistency.json --html runs/dryrun/x/consistency.html
 ```
 
+With several configurations on the same pack, `evaluate.py overview` puts them on one private, unranked page.
+
 An agent that arrives as a deployable package (for example a batch work-file agent for a cloud agent runtime) needs a pinned deployment and two small translators; see [deployed-agents.md](deployed-agents.md).
 
 ## Packs that are never published

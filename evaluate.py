@@ -9,6 +9,7 @@
   compare  write side-by-side JSON and HTML for two verified runs on the same inputs
   review   write a private, not-for-publication report of one verified run
   consistency  write a private report of one configuration repeated on the same cases
+  overview write a private, unranked page of every configuration in a round on one pack
   demo     run both fixture agents on all three packs and write the comparison reports
 
 Scores always come from bench.score. Nothing here contacts a network or ranks agents.
@@ -19,6 +20,7 @@ from pathlib import Path
 
 import bench
 from harness import consistency as consistency_report
+from harness import overview as round_overview
 from harness import report, runner
 from harness.submission import check_submission
 from harness.compare import ComparisonBlocked, compare, single
@@ -105,6 +107,10 @@ def main(argv=None):
     p.add_argument("runs", type=Path, nargs="+")
     p.add_argument("--json", required=True, type=Path)
     p.add_argument("--html", required=True, type=Path)
+    p = sub.add_parser("overview")
+    p.add_argument("runs", type=Path, nargs="+")
+    p.add_argument("--json", required=True, type=Path)
+    p.add_argument("--html", required=True, type=Path)
     p = sub.add_parser("demo")
     p.add_argument("--out", type=Path, default=ROOT / "runs" / "demo")
     p.add_argument("--nonce", default="demo", help="handle nonce; fixed so output is stable")
@@ -140,6 +146,13 @@ def main(argv=None):
             print(f'{result["passed_every_time"]} of {result["roster_size"]} fully correct in every one of '
                   f'{result["repetitions"]} runs; {len(result["unstable_cases"])} unstable; wrote {args.html} '
                   f'(private, not for publication)')
+        elif args.command == "overview":
+            result = round_overview.overview([runner.load_run(r) for r in args.runs])
+            runner.save(result, args.json)
+            Path(args.html).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.html).write_text(round_overview.render(result), encoding="utf-8")
+            print(f'{len(result["entries"])} configurations, {len(args.runs)} runs; listed alphabetically, '
+                  f'not ranked; wrote {args.html} (private, not for publication)')
         elif args.command == "verify":
             print("verified: " + summary(runner.load_run(args.run)))
         elif args.command == "replay":
