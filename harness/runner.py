@@ -9,6 +9,7 @@ from harness import HARNESS_VERSION, RUN_SCHEMA, RUN_TYPES
 from harness.adapters import (ERROR, INVALID, MISSING, RESPONSE, CommandAdapter, Outcome,
                               interpret, make_handles, request_envelope)
 from harness.config import fingerprint, load_config, validate
+from harness.submission import check_manifest, load_manifest, rekey
 
 ROOT = Path(bench.__file__).resolve().parent
 SESSION_SCHEMA = "bh-session/1"
@@ -53,7 +54,13 @@ def submission(result):
     return {**result["envelope"], "id": result["id"]}
 
 
-def build_record(config, data, outcomes):
+def pack_vocabulary(spec):
+    """The check IDs (protocol 0.2 only) and owners a manifest may name for this pack."""
+    checks = list(spec["checks"]) if bench.protocol(spec) == "0.2" else None
+    return checks, spec.get("owners")
+
+
+def build_record(config, data, outcomes, submission_manifest=None):
     spec, cases, _, digest = data
     results = []
     for case_id in sorted(cases):
@@ -70,6 +77,8 @@ def build_record(config, data, outcomes):
         "network_enforcement": config.network_enforcement(),
         "code": code_identity(), "roster": sorted(cases), "results": results, "score": report,
     }
+    if submission_manifest is not None:
+        record["submission"] = submission_manifest
     record["record_sha256"] = fingerprint(record)
     return record
 
@@ -105,8 +114,9 @@ def export(pack, directory, nonce=None):
     return directory / "inputs.jsonl", directory / "session.json"
 
 
-def ingest(config, session_path, responses_path):
-    """Score a participant's responses keyed by handle. Batch problems fail closed."""
+def ingest(config, session_path, responses_path, manifest_path=None):
+    """Score a participant's responses keyed by handle. Batch problems fail closed. An optional
+    bh-submission/1 manifest is checked, re-keyed by case ID and stored with the record."""
     if config.adapter["kind"] != "file_exchange":
         raise ValueError("ingest requires a file_exchange configuration")
     session = bench.parse(Path(session_path).read_text(encoding="utf-8"))
@@ -126,7 +136,14 @@ def ingest(config, session_path, responses_path):
         if handles[handle] in outcomes:
             raise ValueError("duplicate handle: the batch is invalid")
         outcomes[handles[handle]] = interpret(row, handle)
-    return build_record(config, data, outcomes)
+    manifest = None
+    if manifest_path is not None:
+        manifest = load_manifest(manifest_path)
+        found = check_manifest(manifest, set(handles), *pack_vocabulary(data[0]))
+        if found:
+            raise ValueError("submission manifest is invalid: " + "; ".join(found))
+        manifest = rekey(manifest, handles)
+    return build_record(config, data, outcomes, manifest)
 
 
 def problems(record):
@@ -175,6 +192,10 @@ def problems(record):
         return found + [f"results cannot be rescored ({exc})"]
     if rescored != record.get("score"):
         found.append("stored score differs from a fresh rescoring")
+    if "submission" in record:
+        bad = check_manifest(record["submission"], set(roster), *pack_vocabulary(data[0]))
+        if bad:
+            found.append("stored submission manifest is invalid (" + "; ".join(bad[:3]) + ")")
     return found
 
 

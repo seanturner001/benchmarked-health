@@ -251,6 +251,96 @@ def render_index(entries):
 """
 
 
+def money(v):
+    return "not reported" if v is None else f"${v:,.2f}"
+
+
+def amount(v):
+    return f"{v:,.0f}" if isinstance(v, (int, float)) else "not reported"
+
+
+def observed_block(facts):
+    """The participant's own record of one case. Untrusted text, escaped, never scored."""
+    if not facts:
+        return ""
+    rows = "".join(f"<dt>{esc(k.replace('_', ' '))}</dt><dd>{esc(v)}</dd>" for k, v in sorted(facts.items()))
+    return ('<p class="label">Reported by the participant · not scored</p>'
+            f'<dl class="facts">{rows}</dl>')
+
+
+def submission_sections(sub, arm):
+    """Errors by kind, the submitted configuration, efficiency, contradictions and declared gaps."""
+    parts = []
+    errs = "".join(f'<tr><th scope="row">{esc(v["label"])}</th><td>{len(v["cases"])}</td>'
+                   f'<td>{ids_or_none(v["cases"])}</td></tr>' for v in sub["errors_by_class"].values())
+    parts.append('<section id="errors"><h2>Errors by kind</h2><p>Each error counts as a wrong answer. '
+                 'The kinds separate a system that broke from one that answered badly.</p>'
+                 + (f'<table><caption>Errors</caption><thead><tr><th scope="col">Kind</th><th scope="col">Cases</th>'
+                    f'<th scope="col">IDs</th></tr></thead><tbody>{errs}</tbody></table>' if errs else "<p>No errors.</p>")
+                 + "</section>")
+    m = sub["manifest"]
+    if m is None:
+        parts.append('<section id="submission"><h2>Submission manifest</h2><p>None was submitted, so the '
+                     'configuration, attestations, time and cost are not reported.</p></section>')
+        return "".join(parts)
+    system = m["system"]
+    models = "".join(f'<li><code>{esc(x["id"])}</code> · '
+                     + ("fixed version" if x["fixed_version"] else '<span class="fail">not a fixed version</span>')
+                     + "</li>" for x in m["models"])
+    att = "".join(f'<tr><th scope="row">{esc(a["statement"])}</th><td>'
+                  + ('<span class="pass">Yes</span>' if a["value"] else '<span class="fail">No</span>')
+                  + "</td></tr>" for a in m["attestations"])
+    settings = "".join(f"<dt>{esc(k)}</dt><dd>{esc(v)}</dd>" for k, v in sorted(m["settings"].items()))
+    translator = m["translator"]
+    parts.append(f"""<section id="submission"><h2>Submission manifest</h2>
+<p>Stated by the participant and stored with the run record. Not verified by benchmarked.health.</p>
+<dl class="facts"><dt>System</dt><dd>{esc(system["name"])} · release {esc(system["release"])}</dd>
+<dt>Package SHA-256</dt><dd><code>{esc(system["package_sha256"])}</code></dd>
+<dt>Policy SHA-256</dt><dd><code>{esc(system["policy_sha256"])}</code></dd>
+<dt>Region</dt><dd>{esc(system["region"])}</dd><dt>Repetition</dt><dd>{esc(m["repetition"])}</dd>
+<dt>Translator</dt><dd>{esc(translator["description"]) + " · <code>" + esc(translator["sha256"]) + "</code>" if translator else "none"}</dd>
+{settings}</dl><h3>Models</h3><ul>{models}</ul>
+<table><caption>Attestations</caption><tbody>{att}</tbody></table></section>""")
+    eff = sub["efficiency"]
+    if eff:
+        names = {"seconds": "Seconds", "cost_usd": "Cost (USD)", "input_tokens": "Input tokens",
+                 "output_tokens": "Output tokens", "cache_read_tokens": "Input tokens read from cache",
+                 "cache_write_tokens": "Input tokens written to cache"}
+        rows = "".join(
+            f'<tr><th scope="row">{esc(names[k])}</th><td>{esc(v["cases"])}</td>'
+            f'<td>{money(v["total"]) if k == "cost_usd" else amount(v["total"])}</td>'
+            f'<td>{money(v["mean"]) if k == "cost_usd" else amount(v["mean"])}</td></tr>'
+            for k, v in eff.items() if k in names)
+        per = eff.get("cost_per_fully_correct_case")
+        parts.append('<section id="efficiency"><h2>Time, tokens and cost</h2><p>Reported by the participant '
+                     'per case. Cost per fully correct case divides the total cost by the cases fully correct, '
+                     'and is shown only when every case reports a cost.</p>'
+                     '<table><caption>Efficiency</caption><thead><tr><th scope="col">Measure</th>'
+                     '<th scope="col">Cases reporting</th><th scope="col">Total</th><th scope="col">Mean per case'
+                     f'</th></tr></thead><tbody>{rows}</tbody></table>'
+                     f'<p><b>Cost per fully correct case:</b> {money(per)}</p></section>')
+    contra = "".join(f'<tr><th scope="row"><code>{esc(c["id"])}</code></th><td><code>{esc(c["answer_owner"])}</code></td>'
+                     f'<td><code>{esc(c["observed_owner"])}</code></td><td>{esc(c["observed_status"])}</td></tr>'
+                     for c in sub["contradictions"])
+    parts.append('<section id="contradictions"><h2>Answer versus what the system did</h2><p>Cases where the '
+                 'answer names a different owner from the one the system itself routed the work to. The score '
+                 'reads the answer only, so these need a person to look.</p>'
+                 + (f'<table><caption>Contradictions</caption><thead><tr><th scope="col">Case</th><th scope="col">'
+                    f'Answer owner</th><th scope="col">System routed to</th><th scope="col">System status</th>'
+                    f'</tr></thead><tbody>{contra}</tbody></table>' if contra else
+                    "<p>None found among the cases that report the system's own owner.</p>")
+                 + "</section>")
+    if sub["not_applicable"]:
+        na = "".join(f'<tr><th scope="row"><code>{esc(n["check"])}</code></th><td>'
+                     + (f'{n["accuracy"]["correct"]} of {n["accuracy"]["total"]}' if n["accuracy"] else "n/a")
+                     + "</td></tr>" for n in sub["not_applicable"])
+        parts.append('<section id="not-applicable"><h2>Checks declared not applicable</h2><p>The participant '
+                     'says its system cannot receive what these checks need. They are still scored, never '
+                     'counted as passes, and listed here so a failure is read with that in mind.</p>'
+                     f'<table><caption>Declared not applicable</caption><tbody>{na}</tbody></table></section>')
+    return "".join(parts)
+
+
 def render_single(s):
     """Private review of one run. Marked not for publication on every screen."""
     a = s["arm"]
@@ -273,8 +363,10 @@ def render_single(s):
     cases = "".join(
         f'<details class="case"{"" if c["a"]["passed"] else " open"}><summary>{esc(c["id"])} · '
         f'{esc(c["family"])}{" · pair " + esc(c["pair"]) if c.get("pair") else ""} · '
-        f'{outcome_text(c["a"])}</summary>{proposal(c["a"], a, s["run_type"])}</details>'
+        f'{outcome_text(c["a"])}</summary>{proposal(c["a"], a, s["run_type"])}'
+        f'{observed_block(s.get("submission", {}).get("per_case", {}).get(c["id"]))}</details>'
         for c in ordered)
+    extra = submission_sections(s["submission"], a) if s.get("submission") else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -295,6 +387,7 @@ def render_single(s):
 <section><h2>Summary</h2>
 <table><caption>Automated checks against the published practice keys</caption><tbody>{table}</tbody></table>
 <table><caption>Cases fully correct by family</caption><tbody>{families}</tbody></table></section>
+{extra}
 <section id="cases"><h2>Every case</h2><p>Failed cases first and open. Notes are untrusted agent text, shown escaped and not reviewed.</p>{cases}</section>
 <section><h2>Still to do by people</h2><p>Read the notes for truth and usefulness. Check that the failures are the agent's and not the answer key's. Nothing here was executed.</p></section>
 </main>

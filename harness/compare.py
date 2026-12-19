@@ -3,6 +3,7 @@ import bench
 from harness import COMPARISON_SCHEMA, CONTEXT_MODES, HARNESS_VERSION, RUN_TYPES
 from harness.adapters import MISSING
 from harness.runner import problems
+from harness.submission import review_facts
 
 
 class ComparisonBlocked(ValueError):
@@ -180,4 +181,5 @@ def single(run):
         "protocol": bench.protocol(spec), "arm": arm(run, "A"),
         "allowed_next_steps": spec["actions"], "forbidden_next_steps": spec["forbidden"],
         "failed": sorted(run["score"]["failed_checks"]), "cases": cases,
+        "submission": review_facts(run, spec),
     }
