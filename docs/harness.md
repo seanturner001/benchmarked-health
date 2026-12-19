@@ -26,8 +26,13 @@ python3 evaluate.py verify runs/a.json        # rescore against the current pack
 python3 evaluate.py replay --config agents/rulebook.json runs/a.json   # re-execute, expect identical
 python3 evaluate.py compare runs/a.json runs/b.json --json runs/ab.json --html runs/ab.html
 python3 evaluate.py export --pack prior_auth --dir runs/exchange       # file exchange, see below
+python3 evaluate.py check-submission --inputs inputs.jsonl --responses responses.jsonl \
+    --manifest manifest.json                  # participant side, before sending; no key needed
 python3 evaluate.py ingest --config my-model.json --session runs/exchange/session.json \
-    --responses runs/exchange/responses.jsonl --out runs/m.json
+    --responses runs/exchange/responses.jsonl --manifest runs/exchange/manifest.json --out runs/m.json
+python3 evaluate.py review runs/m.json --html runs/m.html          # private, not for publication
+python3 evaluate.py consistency runs/m1.json runs/m2.json runs/m3.json \
+    --json runs/m.consistency.json --html runs/m.consistency.html    # one configuration, repeated
 ```
 
 `runs/` is ignored by Git. A blocked comparison exits with status 2 and writes nothing.
@@ -56,6 +61,31 @@ and prints one JSON object on stdout:
 ### File exchange (manual trials and third-party submissions)
 
 `export` writes `inputs.jsonl` (request envelopes in handle order) and a separate `session.json` that maps handles to IDs. Give the participant only `inputs.jsonl`. They return `responses.jsonl` with one envelope per line. `ingest` applies the protocol's batch rules: unreadable JSONL, duplicate JSON keys, unknown or duplicate handles invalidate the whole batch; omitted handles are recorded as `missing`. The exported inputs contain the record, so with public keys a participant could still look answers up. A public fixture cannot provide secrecy.
+
+### Submissions from participants (bh-submission/1)
+
+A participant that runs its own agent sends back two files and nothing else: `responses.jsonl` and, for anything beyond practice, a `manifest.json`. The benchmark never runs participant code, never calls a participant's system and never holds its credentials.
+
+Before sending, the participant runs `evaluate.py check-submission` against its own `inputs.jsonl`. It needs no session file and no key, and it checks format only: every handle answered exactly once, each line a response or an error, each response with the fields and types the case asks for, error codes in the standard set, and a valid manifest. It never says whether an answer is right.
+
+The manifest states what ran and what the participant observed. Nothing in it changes a score. `ingest --manifest` checks it, re-keys it from handles to case IDs and stores it in the run record, where the record fingerprint covers it.
+
+| Field | Holds |
+|---|---|
+| `repetition` | Which repetition this is, from 1. Every repetition is submitted and reported. |
+| `system` | `name`, `release`, `package_sha256` and `policy_sha256` (or null), `region` |
+| `models` | Every model the system called, each with `fixed_version`: true only for a dated, unchanging version, false for an alias such as a cross-region inference profile |
+| `settings` | Plain values that change behavior: step limits, timeouts, temperature |
+| `translator` | `description` and `sha256` of the participant's own mapping between the published format and its system, or null |
+| `attestations` | True or false for: `one_case_per_run`, `no_human_edits`, `mechanical_translation`, `test_deployment` (no tools that act on real systems), `no_real_data` |
+| `not_applicable_checks` | Protocol 0.2 checks the system cannot receive. Still scored, never counted as passes, listed in the review. |
+| `cases` | Per handle, all optional: `observed_status` and `observed_owner` (what the system itself did), `stop_reason`, `seconds`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `cost_usd` |
+
+Standard error codes for a case the system did not answer: `infra_stopped` (the system stopped; give its `stop_reason` in the manifest), `timeout`, `no_answer`, `not_json`. Other codes are accepted and reported as "other". The review groups every error by kind (infrastructure, timeout, no answer, malformed, other), because a system that broke and a system that answered badly need different fixes. Every error still counts as a wrong answer.
+
+The private review adds, when a manifest is present: the system, models and attestations, with false attestations and unfixed model versions marked; time, tokens and cost per case, with totals, means and cost per fully correct case; cases where the answer names a different owner from the one the system itself routed the work to; and the checks declared not applicable.
+
+`consistency` reads two or more verified runs of one configuration (same configuration SHA-256, pack digest, scorer, run type and roster, distinct repetitions) and reports, per case and overall, how often the agent was fully correct in every run, in at least one, and gave the same answer every time.
 
 ## Fixed configuration
 
@@ -103,7 +133,7 @@ The same contract serves every future integration. A small adapter program outsi
 - **Local models**: an adapter that loads weights or calls a local server, `run_type: model_run`, `network: deny` when the model is in-process.
 - **Commercial APIs and AWS Bedrock AgentCore**: an adapter that calls the API, with `network: allow` and the credential variable named in `env_passthrough`. Not implemented here; doing so would incur cost.
 - **MCP-connected agents**: an adapter that acts as the MCP client. Real tool access must stay prohibited by the pack scope; the adapter should expose no tools that act.
-- **Third-party submissions**: `export` and `ingest`, or a submitted adapter run inside an OS sandbox.
+- **Third-party submissions**: `export`, then `check-submission` on the participant's side, then `ingest --manifest`. Data only: no submitted code is run here.
 - **Context conditions**: run the same model three times with `context.mode` `none`, `rag` and `external_provider`, holding everything else fixed. The comparison report's "varied" table should then show only the context fields. The context source must never index the packs' keys files.
 
 A credible comparison still needs what [protocol.md](protocol.md) lists: an unseen, frozen suite; independent reviewers; disclosed configuration, sponsor and conflicts; uncertainty; and independent reproduction.
@@ -121,5 +151,7 @@ Site prototype (later change): `site/build.py`, `site/site.css`, `site/README.md
 Pack registry (later change): `packs/registry.json`, registry and contrast checks in `bench.py` (frozen digests and CLI output unchanged), `docs/authoring.md`, `tests/test_registry.py`, `tests/fixtures/packs/`.
 
 Deployed agent packages: `docs/deployed-agents.md` (pinning, converter and extractor, repetitions, untestable checks).
+
+Participant submissions (later change): `harness/submission.py` (manifest `bh-submission/1`, standard error codes and kinds, `check_submission`, review facts), `harness/consistency.py` (repetitions), the `check-submission` and `consistency` commands and `ingest --manifest` in `evaluate.py`, review sections in `harness/report.py`, `tests/test_submission.py`; `docs/deployed-agents.md` rewritten so every translator is the participant's own.
 
 Unchanged in the first change: `bench.py`, `make_preview.py`, `index.html`, `packs/`, `docs/protocol.md`, `tests/test_bench.py`, `tests/test_release.py`.

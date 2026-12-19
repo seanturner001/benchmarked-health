@@ -33,7 +33,13 @@ Answer the shape the case asks for:
 - **Protocol 0.1 packs** (`denials`, `prior_auth`, `hr1_medicaid`) want six fields: `decision`, `owner`, `flags`, `evidence`, `actions`, `note`.
 - **Protocol 0.2 packs** (`insurance_verification`) want a checklist: `checks` (a state for every check, or `cannot_determine`), `blockers`, `owner`, `next_actions`, `evidence` per check, and `note`.
 
-Do not drop or retry cases selectively. A crash or timeout is reported as an error line and counts as a wrong answer.
+Do not drop or retry cases selectively. A crash or timeout is reported as an error line and counts as a wrong answer. Use the standard codes: `infra_stopped`, `timeout`, `no_answer`, `not_json`.
+
+The vendor also writes a `manifest.json` (`bh-submission/1`, see [harness.md](harness.md)): the system and models that ran, attestations, any declared not-applicable checks, and per case what the system itself did, with time, tokens and cost. Before sending, the vendor checks both files:
+
+```sh
+python3 evaluate.py check-submission --inputs inputs.jsonl --responses responses.jsonl --manifest manifest.json
+```
 
 The vendor also records, for the configuration in step 3, the exact model and snapshot, the agent version, and whether any context source was used.
 
@@ -60,13 +66,21 @@ Use `"scorer_version": "0.1.0"` and the 0.1 pack digests for the 0.1 packs. If t
 python3 evaluate.py ingest --config runs/dryrun/amandil-0.2.json \
     --session runs/dryrun/insurance_verification/session.json \
     --responses runs/dryrun/insurance_verification/responses.jsonl \
+    --manifest runs/dryrun/insurance_verification/manifest.json \
     --out runs/dryrun/insurance_verification/run.json
 python3 evaluate.py verify runs/dryrun/insurance_verification/run.json
 python3 evaluate.py review runs/dryrun/insurance_verification/run.json \
     --html runs/dryrun/insurance_verification/review.html
 ```
 
-`review` writes a single-run report marked **private dry run, not for publication** on every screen.
+`review` writes a single-run report marked **private dry run, not for publication** on every screen. With a manifest it also shows errors by kind, the attestations, time, tokens and cost, and any case where the answer contradicts what the system itself did.
+
+For repeated runs of one configuration, ingest each repetition separately, then:
+
+```sh
+python3 evaluate.py consistency runs/dryrun/x/run.rep1.json runs/dryrun/x/run.rep2.json runs/dryrun/x/run.rep3.json \
+    --json runs/dryrun/x/consistency.json --html runs/dryrun/x/consistency.html
+```
 
 An agent that arrives as a deployable package (for example a batch work-file agent for a cloud agent runtime) needs a pinned deployment and two small translators; see [deployed-agents.md](deployed-agents.md).
 

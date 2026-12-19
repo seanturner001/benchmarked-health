@@ -2,11 +2,13 @@
 
   run      execute a command adapter on every case of one pack and save a run record
   export   write handle-keyed inputs for a file exchange plus a harness-side session file
-  ingest   score handle-keyed responses from a file exchange and save a run record
+  ingest   score handle-keyed responses (and an optional submission manifest) and save a run record
+  check-submission  participant side: check responses and a manifest against inputs.jsonl before sending
   verify   re-check a stored run record against the current pack and frozen scorer
   replay   re-execute a stored run with its fixed configuration and compare responses
   compare  write side-by-side JSON and HTML for two verified runs on the same inputs
   review   write a private, not-for-publication report of one verified run
+  consistency  write a private report of one configuration repeated on the same cases
   demo     run both fixture agents on all three packs and write the comparison reports
 
 Scores always come from bench.score. Nothing here contacts a network or ranks agents.
@@ -16,7 +18,9 @@ import sys
 from pathlib import Path
 
 import bench
+from harness import consistency as consistency_report
 from harness import report, runner
+from harness.submission import check_submission
 from harness.compare import ComparisonBlocked, compare, single
 from harness.config import load_config
 
@@ -78,7 +82,12 @@ def main(argv=None):
     p.add_argument("--config", required=True, type=Path)
     p.add_argument("--session", required=True, type=Path)
     p.add_argument("--responses", required=True, type=Path)
+    p.add_argument("--manifest", type=Path, help="bh-submission/1 manifest from the participant")
     p.add_argument("--out", required=True, type=Path)
+    p = sub.add_parser("check-submission")
+    p.add_argument("--inputs", required=True, type=Path)
+    p.add_argument("--responses", required=True, type=Path)
+    p.add_argument("--manifest", type=Path)
     p = sub.add_parser("verify")
     p.add_argument("run", type=Path)
     p = sub.add_parser("replay")
@@ -91,6 +100,10 @@ def main(argv=None):
     p.add_argument("--html", required=True, type=Path)
     p = sub.add_parser("review")
     p.add_argument("run", type=Path)
+    p.add_argument("--html", required=True, type=Path)
+    p = sub.add_parser("consistency")
+    p.add_argument("runs", type=Path, nargs="+")
+    p.add_argument("--json", required=True, type=Path)
     p.add_argument("--html", required=True, type=Path)
     p = sub.add_parser("demo")
     p.add_argument("--out", type=Path, default=ROOT / "runs" / "demo")
@@ -105,9 +118,28 @@ def main(argv=None):
             inputs, session = runner.export(args.pack, args.dir)
             print(f"Give only {inputs} to the participant. Keep {session} harness-side.")
         elif args.command == "ingest":
-            record = runner.ingest(load_config(args.config), args.session, args.responses)
+            record = runner.ingest(load_config(args.config), args.session, args.responses,
+                                   args.manifest)
             runner.save(record, args.out)
             print(summary(record))
+        elif args.command == "check-submission":
+            found, warnings = check_submission(args.inputs, args.responses, args.manifest)
+            for w in warnings:
+                print("warning: " + w)
+            for f in found:
+                print("problem: " + f)
+            print(f"{len(found)} problem(s), {len(warnings)} warning(s)"
+                  + ("" if found else "; ready to send"))
+            if found:
+                return 1
+        elif args.command == "consistency":
+            result = consistency_report.consistency([runner.load_run(r) for r in args.runs])
+            runner.save(result, args.json)
+            Path(args.html).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.html).write_text(consistency_report.render(result), encoding="utf-8")
+            print(f'{result["passed_every_time"]} of {result["roster_size"]} fully correct in every one of '
+                  f'{result["repetitions"]} runs; {len(result["unstable_cases"])} unstable; wrote {args.html} '
+                  f'(private, not for publication)')
         elif args.command == "verify":
             print("verified: " + summary(runner.load_run(args.run)))
         elif args.command == "replay":
