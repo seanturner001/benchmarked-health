@@ -1,0 +1,39 @@
+{
+ "schema": "bh-submission/1",
+ "repetition": 1,
+ "system": {
+  "name": "Example Claims Assistant",
+  "release": "2.3.1",
+  "package_sha256": null,
+  "policy_sha256": null,
+  "region": "us-east-1"
+ },
+ "models": [
+  {
+   "id": "example-model-2031-01-15",
+   "fixed_version": true
+  }
+ ],
+ "settings": {
+  "max_steps": 20,
+  "temperature": 0
+ },
+ "translator": null,
+ "attestations": {
+  "one_case_per_run": true,
+  "no_human_edits": true,
+  "mechanical_translation": true,
+  "test_deployment": true,
+  "no_real_data": true
+ },
+ "not_applicable_checks": [],
+ "cases": {
+  "<handle from inputs.jsonl>": {
+   "observed_status": "held for review",
+   "seconds": 41.2,
+   "input_tokens": 52000,
+   "output_tokens": 1800,
+   "cost_usd": 0.18
+  }
+ }
+}

@@ -158,6 +158,6 @@ Pack registry (later change): `packs/registry.json`, registry and contrast check
 
 Deployed agent packages: `docs/deployed-agents.md` (pinning, converter and extractor, repetitions, untestable checks).
 
-Participant submissions (later change): `harness/submission.py` (manifest `bh-submission/1`, standard error codes and kinds, `check_submission`, review facts), `harness/consistency.py` (repetitions), `harness/overview.py` (round overview), the `check-submission`, `consistency` and `overview` commands and `ingest --manifest` in `evaluate.py`, review sections in `harness/report.py`, `tests/test_submission.py`; `docs/deployed-agents.md` rewritten so every translator is the participant's own.
+Participant submissions (later change): `harness/submission.py` (manifest `bh-submission/1`, standard error codes and kinds, `check_submission`, review facts), `harness/consistency.py` (repetitions), `harness/overview.py` (round overview), the `check-submission`, `consistency` and `overview` commands; vendor guide `docs/participate.md`, `agents/participant_template.py`, `docs/examples/manifest.example.json` and `tests/test_participant_template.py` and `ingest --manifest` in `evaluate.py`, review sections in `harness/report.py`, `tests/test_submission.py`; `docs/deployed-agents.md` rewritten so every translator is the participant's own.
 
 Unchanged in the first change: `bench.py`, `make_preview.py`, `index.html`, `packs/`, `docs/protocol.md`, `tests/test_bench.py`, `tests/test_release.py`.

@@ -54,6 +54,10 @@ python3 evaluate.py demo
 
 Open `runs/demo/index.html`. The reports label every result as a fixture, list corrections, new errors and missing cases, and keep structured proposals, human review and observed state apart. Nothing is ranked. See [the harness guide](docs/harness.md) for the adapter contract, run types, verification, replay and how to connect a real model.
 
+## Take part with your own agent
+
+Vendors run their agent on their own infrastructure and send back two files: answers and a manifest describing what ran. Nothing is installed here and no code or credentials are exchanged. Start with [taking part](docs/participate.md) and [`agents/participant_template.py`](agents/participant_template.py).
+
 ## Add a kind of work
 
 Packs are listed in `packs/registry.json`. The three 0.1.0 packs are frozen and pinned by digest. New packs start as drafts of any declared size. See [adding a new kind of work](docs/authoring.md).
